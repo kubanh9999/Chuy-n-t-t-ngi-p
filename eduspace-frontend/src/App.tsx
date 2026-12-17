@@ -1,32 +1,96 @@
+
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore, type RoleName } from './store/authStore';
-import  LandingPage from './pages/LandingPage';
+
+import LandingPage from './pages/LandingPage';
 import About from './pages/About';
+import Login from './pages/Login';
+
 import DashboardLayout from './components/DashboardLayout';
 
-import { AdminDashboard, TeacherDashboard, StudentDashboard, ParentDashboard } from './pages/Dashboards';
+import AdminDashboard from './pages/Admin/AdminDashboard';
+import TeacherDashboard from './pages/Teacher/TeacherDashboard';
+import StudentDashboard from './pages/Student/StudentDashboard';
+import ParentDashboard from './pages/Parent/ParentDashboard';
 
-function RoleGuard({ allowedRole, children }: { allowedRole: RoleName; children: React.ReactNode }) {
-  const user = useAuthStore((s) => s.user);
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== allowedRole) return <Navigate to={`/${user.role.toLowerCase()}`} replace />;
-  return <>{children}</>;
+// Kiểm tra quyền truy cập
+function RoleGuard({
+  allowedRoles,
+}: {
+  allowedRoles: RoleName[];
+}) {
+  const user = useAuthStore((state) => state.user);
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!allowedRoles.includes(user.role)) {
+    return (
+      <Navigate
+        to={`/dashboard/${user.role.toLowerCase()}`}
+        replace
+      />
+    );
+  }
+
+  return <Outlet />;
 }
+
+// Chuyển người dùng đến Dashboard theo Role
+function DashboardRedirect() {
+  const user = useAuthStore((state) => state.user);
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <Navigate
+      to={`/dashboard/${user.role.toLowerCase()}`}
+      replace
+    />
+  );
+}
+
+import { Outlet } from 'react-router-dom';
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Trang công khai */}
         <Route path="/" element={<LandingPage />} />
-      <Route path="/about" element={<About />} />
-        <Route element={<DashboardLayout />}>
-          <Route path="/admin" element={<RoleGuard allowedRole="ADMIN"><AdminDashboard /></RoleGuard>} />
-          <Route path="/teacher" element={<RoleGuard allowedRole="TEACHER"><TeacherDashboard /></RoleGuard>} />
-          <Route path="/student" element={<RoleGuard allowedRole="STUDENT"><StudentDashboard /></RoleGuard>} />
-          <Route path="/parent" element={<RoleGuard allowedRole="PARENT"><ParentDashboard /></RoleGuard>} />
+        <Route path="/about" element={<About />} />
+        <Route path="/login" element={<Login />} />
+
+        {/* Dashboard */}
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<DashboardRedirect />} />
+
+          {/* Admin */}
+          <Route element={<RoleGuard allowedRoles={['ADMIN']} />}>
+            <Route path="admin" element={<AdminDashboard />} />
+          </Route>
+
+          {/* Teacher */}
+          <Route element={<RoleGuard allowedRoles={['TEACHER']} />}>
+            <Route path="teacher" element={<TeacherDashboard />} />
+          </Route>
+
+          {/* Student */}
+          <Route element={<RoleGuard allowedRoles={['STUDENT']} />}>
+            <Route path="student" element={<StudentDashboard />} />
+          </Route>
+
+          {/* Parent */}
+          <Route element={<RoleGuard allowedRoles={['PARENT']} />}>
+            <Route path="parent" element={<ParentDashboard />} />
+          </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        {/* Trang không tồn tại */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

@@ -25,8 +25,8 @@ import {
   X,
   CheckCircle,
 } from 'lucide-react';
-import Header, { type RoleKey } from '../components/Header';
-import Footer from '../components/Footer';
+import Header, { type RoleKey } from '../pages/Header';
+import Footer from '../pages/Footer';
 
 type RoleFilter = 'all' | RoleKey;
 
