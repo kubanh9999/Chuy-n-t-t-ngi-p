@@ -1,57 +1,49 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-export type RoleName = 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT';
-
+export type RoleName = "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
 export interface User {
   id: string;
   full_name: string;
   email: string;
   role: RoleName;
 }
-
-interface AuthState {
-  user: User | null;
-  token: string | null;
-  login: (email: string, password: string) => { success: boolean; role?: RoleName; message?: string };
-  logout: () => void;
+export const useAuthStore = create<{ user: User | null; ready: boolean }>(
+  () => ({ user: null, ready: false }),
+);
+let csrf = "";
+export async function api(path: string, body?: unknown) {
+  const upload = body instanceof FormData;
+  const res = await fetch("/api/" + path + "/", {
+    method: body ? "POST" : "GET",
+    headers: {
+      "X-CSRFToken": csrf,
+      ...(!upload && body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: upload ? body : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    if (res.status === 403 && useAuthStore.getState().user) void restore();
+    throw new Error(
+      data?.detail ||
+        data?.[0] ||
+        "Không thể kết nối máy chủ. Vui lòng thử lại.",
+    );
+  }
+  if (data.csrf) {
+    csrf = data.csrf;
+    useAuthStore.setState({ user: data.user, ready: true });
+  }
+  return data;
 }
-
-const MOCK_ACCOUNTS: Record<string, { password: string; user: User }> = {
-  'admin@eduspace.vn': {
-    password: '123456',
-    user: { id: 'u-1', full_name: 'Quản trị viên Hệ thống', email: 'admin@eduspace.vn', role: 'ADMIN' },
-  },
-  'teacher@eduspace.vn': {
-    password: '123456',
-    user: { id: 'u-2', full_name: 'Thầy Nguyễn Văn A', email: 'teacher@eduspace.vn', role: 'TEACHER' },
-  },
-  'student@eduspace.vn': {
-    password: '123456',
-    user: { id: 'u-3', full_name: 'Trần Minh B', email: 'student@eduspace.vn', role: 'STUDENT' },
-  },
-  'parent@eduspace.vn': {
-    password: '123456',
-    user: { id: 'u-4', full_name: 'Phụ huynh Trần Văn C', email: 'parent@eduspace.vn', role: 'PARENT' },
-  },
-};
-
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  token: null,
-  login: (email, password) => {
-    const normalizedEmail = email.trim().toLowerCase();
-    const record = MOCK_ACCOUNTS[normalizedEmail];
-
-    if (!record || record.password !== password) {
-      return { success: false, message: 'Email hoặc mật khẩu không chính xác.' };
-    }
-
-    set({
-      user: record.user,
-      token: `mock-jwt-token-${record.user.role.toLowerCase()}`,
-    });
-
-    return { success: true, role: record.user.role };
-  },
-  logout: () => set({ user: null, token: null }),
-}));
+export async function restore() {
+  await api("me");
+}
+export async function authenticate(
+  email: string,
+  password: string,
+  remember: boolean,
+) {
+  await restore();
+  await api("login", { email, password, remember });
+}

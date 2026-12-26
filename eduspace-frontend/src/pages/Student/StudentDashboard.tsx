@@ -1,75 +1,146 @@
-
-import {
-  BookOpen, ClipboardList, Award, Bot,
-  Clock, CheckCircle2, CalendarDays, Sparkles
-} from 'lucide-react';
-
+import { useState } from "react";
+import { useDesk, fields, date } from "../../components/desk";
+import { Materials, Progress } from "../../components/DashboardLayout";
 export default function StudentDashboard() {
-  return (
-    <div className="space-y-7">
-      <div className="bg-gradient-to-r from-blue-600 to-sky-500 rounded-3xl p-8 text-white">
-        <Sparkles size={25} />
-        <h1 className="text-2xl font-extrabold mt-4">Chào mừng bạn đến EduSpace! 👋</h1>
-        <p className="text-blue-100 mt-2">Hãy tiếp tục hành trình khám phá tri thức của mình hôm nay.</p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        {[
-          ['Lớp học', '05', BookOpen],
-          ['Bài tập hoàn thành', '18', CheckCircle2],
-          ['Bài tập cần làm', '04', ClipboardList],
-          ['Điểm trung bình', '8.5', Award],
-        ].map(([label, value, Icon]: any) => (
-          <div key={label} className="bg-white rounded-2xl border border-sky-100 p-5">
-            <Icon className="text-blue-600" size={25}/>
-            <p className="text-sm text-slate-500 mt-4">{label}</p>
-            <h2 className="text-3xl font-extrabold text-slate-800 mt-1">{value}</h2>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-white rounded-2xl border border-sky-100 p-6">
-          <h2 className="font-bold text-lg text-slate-800">Bài tập cần hoàn thành</h2>
-          <p className="text-sm text-slate-400 mt-1">Đừng quên thời hạn nộp bài nhé!</p>
-
-          <div className="space-y-4 mt-6">
-            {[
-              ['Bài tập Toán học', 'Giáo viên: Nguyễn Văn A', 'Ngày mai'],
-              ['Bài tập Công nghệ', 'Giáo viên: Trần Thị B', '20/12/2026'],
-              ['Kiểm tra kiến thức', 'Giáo viên: Lê Văn C', '25/12/2026'],
-            ].map((item) => (
-              <div key={item[0]} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <div>
-                  <h3 className="font-semibold text-slate-800">{item[0]}</h3>
-                  <p className="text-xs text-slate-500 mt-1">{item[1]}</p>
-                </div>
-                <span className="text-xs font-bold text-amber-700 bg-amber-100 rounded-lg px-3 py-2">{item[2]}</span>
-              </div>
+  const { data, tab, name, run } = useDesk();
+  const [now] = useState(() => Date.now());
+  const [room, setRoom] = useState("");
+  if (tab === "Học liệu") return <Materials />;
+  if (tab === "Tiến độ") return <Progress />;
+  if (tab === "Gia sư") {
+    const sessions = data["ai-chat-sessions"].filter(
+      (s) => s.class_room === room,
+    );
+    return (
+      <>
+        <section>
+          <h2>
+            {data.ai_enabled
+              ? "Gia sư AI · Hỏi đáp theo học liệu"
+              : "Tra cứu học liệu theo từ khóa"}
+          </h2>
+          <select value={room} onChange={(e) => setRoom(e.target.value)}>
+            <option value="">Chọn lớp</option>
+            {data.classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
             ))}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-sky-100 p-6">
-          <h2 className="font-bold text-lg text-slate-800">Tiến độ học tập</h2>
-          <div className="mt-7 flex justify-center">
-            <div className="w-36 h-36 rounded-full border-[12px] border-sky-100 border-t-blue-600 border-r-blue-600 flex items-center justify-center">
-              <div className="text-center">
-                <p className="text-3xl font-extrabold text-blue-700">75%</p>
-                <p className="text-xs text-slate-400">Hoàn thành</p>
-              </div>
-            </div>
-          </div>
-          <p className="text-sm text-center text-slate-500 mt-6">Bạn đang có tiến độ học tập tốt!</p>
-        </div>
-      </div>
-
-      <div className="bg-gradient-to-r from-blue-600 to-sky-500 rounded-2xl p-7 text-white">
-        <Bot size={35}/>
-        <h2 className="text-xl font-bold mt-4">Socratic AI Tutor</h2>
-        <p className="text-sm text-blue-100 mt-2">Đặt câu hỏi, khám phá kiến thức và nhận gợi ý học tập từ AI.</p>
-        <button className="mt-5 bg-white text-blue-700 px-5 py-3 rounded-xl text-sm font-bold">Bắt đầu học cùng AI</button>
-      </div>
-    </div>
+          </select>
+        </section>
+        {data["ai-chat-messages"]
+          .filter((m) => sessions.some((s) => s.id === m.session))
+          .map((m) => (
+            <section key={m.id}>
+              <small>
+                {m.sender_role === "student" ? "Bạn" : "Học liệu"} ·{" "}
+                {date(m.created_at)}
+              </small>
+              <p className="whitespace-pre-wrap">{m.content}</p>
+              <small>
+                {m.cited_chunks_json
+                  ?.filter((v) => typeof v === "string")
+                  .join(" · ")}
+              </small>
+            </section>
+          ))}
+        {room && (
+          <section>
+            <form
+              onSubmit={async (e) => {
+                const f = e.currentTarget;
+                if (await run("ask", { ...fields(e), room })) f.reset();
+              }}
+            >
+              <textarea
+                name="message"
+                placeholder="Nhập câu hỏi về bài học"
+                required
+              />
+              <button>Gửi</button>
+            </form>
+          </section>
+        )}
+      </>
+    );
+  }
+  if (tab === "Bài tập")
+    return (
+      <>
+        {!data.assignments.length && <section>Chưa có bài tập.</section>}
+        {data.assignments.map((a) => {
+          const result = data.submissions.find((s) => s.assignment === a.id);
+          return (
+            <section key={a.id}>
+              <small>
+                {name(a.class_room)} · Hạn {date(a.due_date)}
+              </small>
+              <h2>{a.title}</h2>
+              {result ? (
+                <p>
+                  <strong>{result.score}/10</strong> · {result.ai_feedback}
+                </p>
+              ) : a.due_date && Date.parse(a.due_date) <= now ? (
+                "Đã hết hạn"
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    const answers = fields(e);
+                    if (confirm("Nộp bài? Mỗi bài chỉ được nộp một lần."))
+                      void run("submit", { id: a.id, answers });
+                  }}
+                >
+                  {data.questions
+                    .filter((q) => q.assignment === a.id)
+                    .map((q, i) => (
+                      <div key={q.id} className="w-full">
+                        <b>
+                          {i + 1}. {q.content}
+                        </b>
+                        {Object.entries(q.options_json || {}).map(([k, v]) => (
+                          <label className="block py-2" key={k}>
+                            <input
+                              type="radio"
+                              name={q.id}
+                              value={k}
+                              required
+                            />{" "}
+                            {k}. {v}
+                          </label>
+                        ))}
+                      </div>
+                    ))}
+                  <button>Nộp bài</button>
+                </form>
+              )}
+            </section>
+          );
+        })}
+      </>
+    );
+  return (
+    <>
+      <section>
+        <h2>Tham gia lớp học</h2>
+        <form
+          onSubmit={async (e) => {
+            const f = e.currentTarget;
+            if (await run("join", fields(e))) f.reset();
+          }}
+        >
+          <input name="code" placeholder="Mã lớp từ giáo viên" required />
+          <button>Tham gia</button>
+        </form>
+      </section>
+      {data.classes.map((c) => (
+        <section key={c.id}>
+          <small>
+            {c.subject} · {c.schedule || "Chưa xếp lịch"}
+          </small>
+          <h2>{c.name}</h2>
+          {data.assignments.filter((a) => a.class_room === c.id).length} bài tập
+        </section>
+      ))}
+    </>
   );
 }

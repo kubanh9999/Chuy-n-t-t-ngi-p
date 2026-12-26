@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
+from . import auth, workflow
 from .views import (
     RoleViewSet, UserViewSet, ParentStudentLinkViewSet,
     AuditLogViewSet, ClassroomViewSet, ClassEnrollmentViewSet,
@@ -8,7 +9,7 @@ from .views import (
     AssignmentViewSet, QuestionViewSet, SubmissionViewSet,
     AIChatSessionViewSet, AIChatMessageViewSet,
     LearningAnalyticViewSet, AlertNotificationViewSet,
-    EduSpaceSummaryAPIView,
+
 )
 
 router = DefaultRouter()
@@ -30,6 +31,12 @@ router.register("learning-analytics", LearningAnalyticViewSet)
 router.register("alerts-notifications", AlertNotificationViewSet)
 
 urlpatterns = [
-    path("summary/", EduSpaceSummaryAPIView.as_view()),
+    path("reset/", auth.reset),
+    path("me/", auth.me),
+    path("login/", auth.login),
+    path("logout/", auth.logout),
+    path("summary/", workflow.summary),
+    path("action/<slug:operation>/", workflow.action),
+    path("download/<uuid:pk>/", workflow.download),
     path("", include(router.urls)),
 ]

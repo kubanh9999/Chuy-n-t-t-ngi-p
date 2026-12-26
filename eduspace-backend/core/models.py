@@ -24,6 +24,7 @@ class User(models.Model):
     )
     full_name = models.CharField(max_length=120)
     email = models.EmailField(max_length=150, unique=True)
+    is_authenticated = True
     password_hash = models.TextField()
     avatar_url = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
@@ -78,6 +79,7 @@ class AuditLog(models.Model):
 
 
 class Classroom(models.Model):
+    schedule = models.CharField(max_length=200, blank=True, default="")
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     teacher = models.ForeignKey(
         User,
@@ -219,6 +221,7 @@ class LearningMaterial(models.Model):
 
 
 class DocumentChunk(models.Model):
+    embedding = models.JSONField(null=True, blank=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     material = models.ForeignKey(
         LearningMaterial,

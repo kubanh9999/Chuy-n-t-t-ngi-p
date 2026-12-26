@@ -1,3 +1,4 @@
+import { authenticate } from '../store/authStore';
 import Header from '../pages/Header';
 import Footer from '../pages/Footer';
 import { useState } from "react";
@@ -28,39 +29,8 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/token/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            username,
-            password,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.detail || "Tên đăng nhập hoặc mật khẩu không đúng."
-        );
-      }
-
-      if (remember) {
-        localStorage.setItem("access", data.access);
-        localStorage.setItem("refresh", data.refresh);
-      } else {
-        sessionStorage.setItem("access", data.access);
-        sessionStorage.setItem("refresh", data.refresh);
-      }
-
-      // Sau khi đăng nhập thành công:
-      // Cần gọi API lấy thông tin user và role
-      window.location.href = "/dashboard";
+      await authenticate(username, password, remember);
+      window.location.assign("/dashboard");
 
     } catch (err) {
       setError(
@@ -84,38 +54,8 @@ export default function Login() {
     <div className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-100">
 
       {/* Header */}
-      {/* <header className="h-20 bg-white/90 backdrop-blur border-b border-sky-100">
-        <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
 
-          <a href="/" className="flex items-center">
-            <img
-              src={logoImg}
-              alt="EduSpace"
-              className="h-14 w-auto object-contain"
-            />
-          </a>
-
-          <nav className="hidden md:flex gap-9 text-sm font-semibold text-slate-600">
-            <a href="/about" className="hover:text-sky-600">
-              Giới thiệu
-            </a>
-            <a href="/#tinh-nang" className="hover:text-sky-600">
-              Tính năng AI
-            </a>
-            <a href="/#he-sinh-thai" className="hover:text-sky-600">
-              Hệ sinh thái
-            </a>
-          </nav>
-
-          <a
-            href="/"
-            className="px-5 py-2.5 rounded-xl bg-sky-50 text-sky-700 font-bold text-sm border border-sky-200 hover:bg-sky-100"
-          >
-            Trang chủ
-          </a>
-        </div>
-      </header> */}
-  <Header onOpenLogin={() => {}} />
+  <Header />
       {/* Main */}
       <main className="max-w-7xl mx-auto px-6 py-12 lg:py-16 grid lg:grid-cols-2 gap-12 items-center">
 
@@ -215,17 +155,17 @@ export default function Login() {
               {/* Username */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Tên đăng nhập hoặc Email
+                  Email
                 </label>
 
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
 
                   <input
-                    type="text"
+                    type="email"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Nhập tên đăng nhập hoặc email"
+                    placeholder="Nhập email"
                     required
                     className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition"
                   />
@@ -296,7 +236,7 @@ export default function Login() {
 
             </form>
 
-            <div className="mt-7 pt-6 border-t border-slate-100">
+            <div id="support" className="mt-7 pt-6 border-t border-slate-100">
               <div className="rounded-xl bg-sky-50 p-4">
                 <p className="font-bold text-blue-800">
                   Cần hỗ trợ?
@@ -310,12 +250,12 @@ export default function Login() {
           </div>
 
           <p className="text-center text-sm text-slate-500 mt-6">
-            
+
           </p>
 
         </section>
       </main>
-        <Footer onOpenLogin={() => {}} />
+        <Footer onOpenLogin={() => window.scrollTo(0,0)} />
     </div>
   );
 }

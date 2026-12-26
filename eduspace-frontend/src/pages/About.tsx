@@ -1,3 +1,4 @@
+import { authenticate } from '../store/authStore';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
@@ -193,25 +194,25 @@ const SOCRATIC_SCENARIOS: Scenario[] = [
 
 const DEMO_ACCOUNTS: Record<RoleKey, { email: string; label: string; shortName: string; desc: string }> = {
   admin: {
-    email: 'admin.citd@eduspace.uit.edu.vn',
+    email: 'admin@eduspace.edu.vn',
     label: 'Quản trị viên (Admin)',
     shortName: 'Admin',
     desc: 'Quản trị hệ thống',
   },
   teacher: {
-    email: 'giangvien.uit@eduspace.uit.edu.vn',
+    email: 'gv.minh@eduspace.edu.vn',
     label: 'Giảng viên (Teacher)',
     shortName: 'Giảng viên',
     desc: 'Quản lý lớp & RAG',
   },
   student: {
-    email: 'student.demo@eduspace.uit.edu.vn',
+    email: 'hs.an@eduspace.edu.vn',
     label: 'Học viên (Student)',
     shortName: 'Học viên',
     desc: 'Học cùng AI Socratic',
   },
   parent: {
-    email: 'phuhuynh.demo@eduspace.uit.edu.vn',
+    email: 'ph.an@eduspace.edu.vn',
     label: 'Phụ huynh (Parent)',
     shortName: 'Phụ huynh',
     desc: 'Theo dõi tiến độ con',
@@ -319,12 +320,12 @@ export default function LandingPage() {
     setLoginPassword('EduSpace@2026');
   };
 
-  const handleDemoLogin = (e: FormEvent) => {
+  const handleDemoLogin = async (e: FormEvent) => {
     e.preventDefault();
-    const info = DEMO_ACCOUNTS[selectedDemoRole];
-    setLoginFeedback(
-      `Xác thực thành công với quyền ${info.label}! Đang chuẩn bị không gian làm việc EduSpace...`
-    );
+    try {
+      await authenticate(loginEmail, loginPassword, false);
+      window.location.assign('/dashboard');
+    } catch (error) { setLoginFeedback((error as Error).message); }
   };
 
   const currentScenario = SOCRATIC_SCENARIOS[currentScenarioIdx];
@@ -346,7 +347,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      <Header onOpenLogin={openLoginModal} />
+      <Header />
 
       {/* ==================== 2. HERO SECTION ==================== */}
       <section id="tong-quan" className="bg-hero-pattern pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-slate-100">

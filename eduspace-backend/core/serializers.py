@@ -32,6 +32,13 @@ class AuditLogSerializer(serializers.ModelSerializer):
 
 
 class ClassroomSerializer(serializers.ModelSerializer):
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if not request or request.user.role.name.upper() not in ("ADMIN", "TEACHER"):
+            fields.pop("join_code", None)
+        return fields
+
     class Meta:
         model = Classroom
         fields = "__all__"
@@ -62,6 +69,13 @@ class AssignmentSerializer(serializers.ModelSerializer):
 
 
 class QuestionSerializer(serializers.ModelSerializer):
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if not request or request.user.role.name.upper() not in ("ADMIN", "TEACHER"):
+            fields.pop("correct_answer", None)
+        return fields
+
     class Meta:
         model = Question
         fields = "__all__"

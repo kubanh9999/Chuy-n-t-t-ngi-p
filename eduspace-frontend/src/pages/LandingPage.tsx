@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link , useNavigate} from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Header from '../pages/Header';
 import Footer from '../pages/Footer';
 import {
@@ -14,10 +14,9 @@ import {
   ArrowRight,
   Lightbulb,
   RotateCcw,
-  FileText,
+
   Layers,
 } from 'lucide-react';
-import logoImg from '../components/image/remologo.webp';
 
 const INTERACTIVE_CHOICES = [
   {
@@ -91,7 +90,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-slate-800 flex flex-col">
       {/* Thanh điều hướng trên cùng */}
-   <Header onOpenLogin={() => {}} />
+   <Header />
 
       {/* Hero Section */}
       <section id="gioi-thieu" className="bg-gradient-to-b from-sky-50/90 via-white to-white pt-14 pb-20">
@@ -321,7 +320,7 @@ export default function LandingPage() {
           </div>
         </div>
       </footer> */}
-        <Footer onOpenLogin={() => {}} />
+        <Footer onOpenLogin={() => window.location.assign("/login")} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import Reset from './pages/Reset';
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore, type RoleName } from './store/authStore';
@@ -62,6 +63,7 @@ export default function App() {
         {/* Trang công khai */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<About />} />
+        <Route path="/forgot-password" element={<Reset />} />
         <Route path="/login" element={<Login />} />
 
         {/* Dashboard */}

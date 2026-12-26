@@ -1,7 +1,5 @@
-
 from rest_framework import viewsets
-from rest_framework.response import Response
-from rest_framework.views import APIView
+from django.db.models import Q
 
 from .models import (
     AIChatMessage,
@@ -40,126 +38,130 @@ from .serializers import (
 )
 
 
-class RoleViewSet(viewsets.ModelViewSet):
+def scope(user, qs):
+    role = user.role.name.upper()
+    model = qs.model
+    if role == "ADMIN":
+        return qs
+    teacher = role == "TEACHER"
+    children = ParentStudentLink.objects.filter(parent=user).values("student")
+    rooms = Classroom.objects.all()
+    if teacher:
+        rooms = rooms.filter(teacher=user)
+        students = ClassEnrollment.objects.filter(class_room__in=rooms).values(
+            "student"
+        )
+    elif role in ("PARENT", "STUDENT"):
+        students = children if role == "PARENT" else [user.pk]
+        rooms = rooms.filter(
+            enrollments__student__in=students, enrollments__status="active"
+        )
+    else:
+        return qs.none()
+    if model == User:
+        return qs.filter(Q(pk=user.pk) | Q(pk__in=students))
+    if model == Classroom:
+        return qs.filter(pk__in=rooms)
+    if model == ParentStudentLink:
+        return qs.filter(parent=user) if role == "PARENT" else qs.none()
+    if model == AlertNotification:
+        return qs.filter(recipient=user, student__in=students, class_room__in=rooms)
+    if model == ClassEnrollment and teacher:
+        return qs.filter(class_room__in=rooms)
+    if model in (ClassEnrollment, LearningAnalytic):
+        return qs.filter(class_room__in=rooms, student__in=students)
+    if model in (Assignment, LearningMaterial):
+        return qs.filter(class_room__in=rooms)
+    if model == Question:
+        return qs.filter(assignment__class_room__in=rooms)
+    if model == Submission:
+        return qs.filter(assignment__class_room__in=rooms, student__in=students)
+    if model == AIChatSession:
+        return qs.filter(student=user, class_room__in=rooms)
+    if model == AIChatMessage:
+        return qs.filter(session__student=user, session__class_room__in=rooms)
+    return qs.none()
+
+
+class ScopedViewSet(viewsets.ReadOnlyModelViewSet):
+    def get_queryset(self):
+        return scope(self.request.user, super().get_queryset()).order_by("pk")
+
+
+class RoleViewSet(ScopedViewSet):
     queryset = Role.objects.all()
     serializer_class = RoleSerializer
 
 
-class UserViewSet(viewsets.ModelViewSet):
+class UserViewSet(ScopedViewSet):
     queryset = User.objects.select_related("role").all()
     serializer_class = UserSerializer
 
 
-class ParentStudentLinkViewSet(viewsets.ModelViewSet):
-    queryset = ParentStudentLink.objects.select_related(
-        "parent", "student"
-    ).all()
+class ParentStudentLinkViewSet(ScopedViewSet):
+    queryset = ParentStudentLink.objects.select_related("parent", "student").all()
     serializer_class = ParentStudentLinkSerializer
 
 
-class AuditLogViewSet(viewsets.ModelViewSet):
+class AuditLogViewSet(ScopedViewSet):
     queryset = AuditLog.objects.select_related("user").all()
     serializer_class = AuditLogSerializer
 
 
-class ClassroomViewSet(viewsets.ModelViewSet):
+class ClassroomViewSet(ScopedViewSet):
     queryset = Classroom.objects.select_related("teacher").all()
     serializer_class = ClassroomSerializer
 
 
-class ClassEnrollmentViewSet(viewsets.ModelViewSet):
-    queryset = ClassEnrollment.objects.select_related(
-        "class_room", "student"
-    ).all()
+class ClassEnrollmentViewSet(ScopedViewSet):
+    queryset = ClassEnrollment.objects.select_related("class_room", "student").all()
     serializer_class = ClassEnrollmentSerializer
 
 
-class LearningMaterialViewSet(viewsets.ModelViewSet):
+class LearningMaterialViewSet(ScopedViewSet):
     queryset = LearningMaterial.objects.select_related(
         "class_room", "uploaded_by"
     ).all()
     serializer_class = LearningMaterialSerializer
 
 
-class DocumentChunkViewSet(viewsets.ModelViewSet):
+class DocumentChunkViewSet(ScopedViewSet):
     queryset = DocumentChunk.objects.select_related("material").all()
     serializer_class = DocumentChunkSerializer
 
 
-class AssignmentViewSet(viewsets.ModelViewSet):
-    queryset = Assignment.objects.select_related(
-        "class_room", "created_by"
-    ).all()
+class AssignmentViewSet(ScopedViewSet):
+    queryset = Assignment.objects.select_related("class_room", "created_by").all()
     serializer_class = AssignmentSerializer
 
 
-class QuestionViewSet(viewsets.ModelViewSet):
+class QuestionViewSet(ScopedViewSet):
     queryset = Question.objects.select_related("assignment").all()
     serializer_class = QuestionSerializer
 
 
-class SubmissionViewSet(viewsets.ModelViewSet):
-    queryset = Submission.objects.select_related(
-        "assignment", "student"
-    ).all()
+class SubmissionViewSet(ScopedViewSet):
+    queryset = Submission.objects.select_related("assignment", "student").all()
     serializer_class = SubmissionSerializer
 
 
-class AIChatSessionViewSet(viewsets.ModelViewSet):
-    queryset = AIChatSession.objects.select_related(
-        "student", "class_room"
-    ).all()
+class AIChatSessionViewSet(ScopedViewSet):
+    queryset = AIChatSession.objects.select_related("student", "class_room").all()
     serializer_class = AIChatSessionSerializer
 
 
-class AIChatMessageViewSet(viewsets.ModelViewSet):
+class AIChatMessageViewSet(ScopedViewSet):
     queryset = AIChatMessage.objects.select_related("session").all()
     serializer_class = AIChatMessageSerializer
 
 
-class LearningAnalyticViewSet(viewsets.ModelViewSet):
-    queryset = LearningAnalytic.objects.select_related(
-        "student", "class_room"
-    ).all()
+class LearningAnalyticViewSet(ScopedViewSet):
+    queryset = LearningAnalytic.objects.select_related("student", "class_room").all()
     serializer_class = LearningAnalyticSerializer
 
 
-class AlertNotificationViewSet(viewsets.ModelViewSet):
+class AlertNotificationViewSet(ScopedViewSet):
     queryset = AlertNotification.objects.select_related(
         "recipient", "student", "class_room"
     ).all()
     serializer_class = AlertNotificationSerializer
-
-
-class EduSpaceSummaryAPIView(APIView):
-    """API tổng hợp dữ liệu cho Dashboard."""
-
-    def get(self, request):
-        return Response({
-            "counts": {
-                "roles": Role.objects.count(),
-                "users": User.objects.count(),
-                "classes": Classroom.objects.count(),
-                "enrollments": ClassEnrollment.objects.count(),
-                "materials": LearningMaterial.objects.count(),
-                "chunks": DocumentChunk.objects.count(),
-                "assignments": Assignment.objects.count(),
-                "questions": Question.objects.count(),
-                "submissions": Submission.objects.count(),
-                "ai_chat_sessions": AIChatSession.objects.count(),
-                "ai_chat_messages": AIChatMessage.objects.count(),
-                "learning_analytics": LearningAnalytic.objects.count(),
-                "alerts_notifications": AlertNotification.objects.count(),
-                "audit_logs": AuditLog.objects.count(),
-            },
-            "classes": ClassroomSerializer(
-                Classroom.objects.select_related("teacher").all(),
-                many=True
-            ).data,
-            "assignments": AssignmentSerializer(
-                Assignment.objects.select_related(
-                    "class_room", "created_by"
-                ).all(),
-                many=True
-            ).data,
-        })
