@@ -75,3 +75,21 @@ $env:USE_SQLITE="1"
 npm.cmd --prefix eduspace-frontend run build
 npm.cmd --prefix eduspace-frontend run lint
 ```
+
+## Gia sư hội thoại cục bộ
+
+Trên máy demo đã có llama.cpp b13721 và Qwen3-0.6B-Q4_K_M trong .runtime. Sau khi khởi động lại máy, chạy ` .\start-tutor.ps1 ` tại thư mục gốc trước khi mở trang Chat với AI. Chỉ chạy một lần mỗi phiên máy. Dịch vụ lắng nghe tại 127.0.0.1:18081. Không đưa cổng này ra mạng.
+
+Trên máy khác, giải nén bản CPU Windows của llama.cpp vào .runtime/llama và lưu mô hình GGUF thành .runtime/tutor.gguf. Các tệp này không nằm trong Git. Thêm vào eduspace-backend/.env và khởi động lại Django.
+
+```dotenv
+AI_CHAT_URL=http://127.0.0.1:18081/v1/chat/completions
+AI_MODEL=eduspace-tutor
+AI_LOCAL_QWEN=1
+```
+
+Hội thoại sử dụng tối đa 10 tin nhắn gần nhất trong 2.600 ký tự theo tài khoản và lớp. Mô hình nhỏ có thể trả lời sai. Khi đổi sang nhà cung cấp khác, bỏ AI_LOCAL_QWEN và cân nhắc quyền riêng tư trước khi gửi dữ liệu ra ngoài.
+
+## Dữ liệu mẫu theo khối
+
+Sau khi migrate và chạy seed_eduspace trong môi trường demo, chạy thêm `python manage.py seed_school` trong thư mục backend. Đăng nhập bằng hs.demo@eduspace.edu.vn với mật khẩu demo để xem 12 lớp. Chọn Chi tiết lớp học → Vào môn học → Bài tập hoặc Học liệu. Mỗi môn có một bài tự luận hạn 30 ngày tính từ lần tạo đầu tiên và một phiếu học tập TXT. Tài liệu nằm trong uploads/materials. Các bài do giáo viên tạo mới cần chọn lớp và môn. Dữ liệu là ví dụ tự soạn để thử ứng dụng.

@@ -99,7 +99,7 @@ export default function LandingPage() {
           <div className="lg:col-span-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-100/80 border border-sky-200 text-sky-800 text-xs font-bold mb-6">
               <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-              NỀN TẢNG LỚP HỌC SỐ THÔNG MINH THẾ HỆ MỚI
+              TIỂU HỌC · THCS · THPT
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
@@ -109,7 +109,7 @@ export default function LandingPage() {
             </h1>
 
             <p className="mt-5 text-lg text-slate-600 leading-relaxed">
-              <strong>EduSpace</strong> là hệ sinh thái lớp học trực tuyến tích hợp{' '}
+              <strong>EduSpace</strong> đồng hành cùng học sinh từ lớp 1 đến lớp 12. Trợ lý{' '}
               <strong>Socratic AI Tutor</strong> bám sát học liệu chuẩn của từng lớp học, giúp giáo viên tối ưu giảng dạy, học sinh hiểu sâu bản chất và phụ huynh đồng hành sát sao.
             </p>
 

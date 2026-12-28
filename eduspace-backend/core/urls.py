@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
-from . import auth, workflow
+from . import auth, workflow, messaging
 from .views import (
     RoleViewSet, UserViewSet, ParentStudentLinkViewSet,
     AuditLogViewSet, ClassroomViewSet, ClassEnrollmentViewSet,
@@ -35,8 +35,15 @@ urlpatterns = [
     path("me/", auth.me),
     path("login/", auth.login),
     path("logout/", auth.logout),
+    path("notifications/status/", workflow.notification_status),
     path("summary/", workflow.summary),
+    path("exams/<uuid:pk>/", workflow.exam_paper),
+    path("messages/", messaging.inbox),
+    path("messages/<uuid:room_id>/group/create/", messaging.create_group),
+    path("messages/<uuid:room_id>/<str:peer>/", messaging.thread),
+    path("messages/<uuid:room_id>/<str:peer>/before/<int:before>/", messaging.thread),
     path("action/<slug:operation>/", workflow.action),
+    path("submission-file/<uuid:pk>/", workflow.submission_file),
     path("download/<uuid:pk>/", workflow.download),
     path("", include(router.urls)),
 ]

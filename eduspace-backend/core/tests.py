@@ -13,6 +13,12 @@ from io import StringIO
 )
 class WorkflowTest(TestCase):
     def setUp(self):
+        # Keep login throttle counters isolated between test cases.
+        self.enable_cache = override_settings(CACHES={"default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": self.id()
+        }})
+        self.enable_cache.enable()
+        self.addCleanup(self.enable_cache.disable)
         call_command("seed_eduspace", stdout=StringIO())
         self.client = APIClient(enforce_csrf_checks=True)
 
@@ -49,7 +55,7 @@ class WorkflowTest(TestCase):
 
     def test_quiz(self):
         self.login("gv.minh")
-        room = self.action("class", name="Test", subject="Tin")
+        room = self.action("class", grade=10, name="Test", subject="Tin")
         quiz = self.action(
             "quiz",
             room=room,
@@ -198,7 +204,311 @@ class WorkflowTest(TestCase):
     def test_class_lifecycle(self):
         self.login("gv.minh")
         self.action("delete-class", 400, room=Classroom.objects.first().pk)
-        pk = self.action("class", name="Test", subject="Math", schedule="Monday")
+        pk = self.action("class", grade=10, name="Test", subject="Math", schedule="Monday")
         self.assertEqual(Classroom.objects.get(pk=pk).schedule, "Monday")
         self.action("delete-class", room=pk)
         self.assertFalse(Classroom.objects.filter(pk=pk).exists())
+
+    def test_school_levels(self):
+        self.login("gv.minh")
+        for grade in [0, 13, None, "abc"]:
+            self.action("class", 400, name="Test", subject="Toán", grade=grade)
+        for grade, level in [(1,"Tiểu học"), (5,"Tiểu học"), (6,"THCS"), (9,"THCS"), (10,"THPT"), (12,"THPT")]:
+            pk = self.action("class", grade=grade, name="Test", subject="Toán")
+            row = next(c for c in self.summary()["classes"] if c["id"] == str(pk))
+            self.assertEqual((row["grade"],row["school_level"]),(grade,level))
+        self.action("edit-class",room=pk,grade="7",name="7A",subject="Toán")
+        self.assertEqual(Classroom.objects.get(pk=pk).school_level,"THCS")
+
+    @patch("core.learning.enabled", return_value=True)
+    @patch("core.learning.complete", return_value="Chào An!")
+    def test_conversation(self, complete, _):
+        self.login("gv.minh")
+        room = self.action("class", grade=5, name="Test", subject="Toán")
+        code = Classroom.objects.get(pk=room).join_code
+        self.login("hs.an")
+        self.action("join",code=code)
+        self.action("ask",room=room,message="Mình là An.")
+        self.action("ask",room=room,message="Mình tên gì?")
+        self.assertEqual(complete.call_args.kwargs["history"],[
+            {"role":"user","content":"Mình là An."},
+            {"role":"assistant","content":"Chào An!"}
+        ])
+        self.login("hs.binh")
+        self.action("join",code=code)
+        self.action("ask",room=room,message="Xin chào")
+        self.assertEqual(complete.call_args.kwargs["history"],[])
+
+    def test_docx_preview(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        with TemporaryDirectory() as temp, override_settings(MEDIA_ROOT=temp):
+            self.login("gv.minh")
+            task = self.action("essay", room=Classroom.objects.first().pk, title="Bài viết",
+                               prompt="Tả sân trường", due="2099-01-01T00:00:00Z")
+            stream = BytesIO()
+            with ZipFile(stream, "w") as archive:
+                archive.writestr("word/document.xml", '<w:document xmlns:w="word"><w:p><w:r><w:t>Tiếng Việt</w:t></w:r></w:p></w:document>')
+            self.login("hs.an")
+            pk = self.action("submit", id=task, file=SimpleUploadedFile("bai.docx", stream.getvalue()))
+            url = f"/api/submission-file/{pk}/?preview=docx"
+            self.login("hs.binh")
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.login("gv.minh")
+            self.assertEqual(self.client.get(url).json()["text"], "Tiếng Việt")
+
+    def test_written_assignment(self):
+        with TemporaryDirectory() as temp, override_settings(MEDIA_ROOT=temp):
+            self.login("gv.minh")
+            room = Classroom.objects.first().pk
+            args = dict(room=room, title="Viết đoạn văn", due="2099-01-01T00:00:00Z")
+            self.action("essay",400,**args)
+            task = self.action("essay",prompt="Tả sân trường",**args)
+            self.login("hs.an")
+            self.action("submit",400,id=task,text="  ")
+            self.action("submit",400,id=task,file=SimpleUploadedFile("bad.exe",b"data"))
+            pk = self.action("submit",id=task,file=SimpleUploadedFile("bai.txt",b"answer"),score="10")
+            self.action("submit",400,id=task,text="again")
+            row = next(s for s in self.summary()["submissions"] if s["id"]==str(pk))
+            self.assertIsNone(row["score"])
+            self.assertEqual(row["status"],"submitted")
+            self.login("hs.binh")
+            self.assertEqual(self.client.get(row["content_url"]).status_code,404)
+            self.action("submit",id=task,text="Bài của Bình")
+            self.login("gv.minh")
+            response = self.client.get(row["content_url"])
+            self.assertEqual(b"".join(response.streaming_content),b"answer")
+            response.close()
+            self.action("grade",id=pk,score="9",feedback="Tốt")
+            self.login("hs.an")
+            graded = next(s for s in self.summary()["submissions"] if s["id"]==str(pk))
+            self.assertEqual(graded["score"],"9.00")
+            self.assertEqual(graded["ai_feedback"],"Tốt")
+
+    def test_quiz_with_attachment(self):
+        import json
+        from .models import Assignment, Submission
+        with TemporaryDirectory() as temp, override_settings(MEDIA_ROOT=temp):
+            self.login("hs.binh")
+            task = Assignment.objects.first()
+            answers = {str(q.pk):q.correct_answer for q in task.questions.all()}
+            pk = self.action("submit", id=task.pk, answers=json.dumps(answers),
+                             text="Giải thích",file=SimpleUploadedFile("work.txt",b"solution"))
+            item = Submission.objects.get(pk=pk)
+            self.assertEqual(item.score,10)
+            self.assertEqual(item.answers_json["text"],"Giải thích")
+            self.login("gv.minh")
+            response=self.client.get(item.content_url)
+            self.assertEqual(b"".join(response.streaming_content),b"solution")
+            response.close()
+
+    def test_school_content(self):
+        with TemporaryDirectory() as temp, override_settings(MEDIA_ROOT=temp):
+            for _ in range(2):
+                call_command("seed_school",stdout=StringIO())
+            self.login("hs.demo")
+            data=self.summary()
+            self.assertEqual(sorted(c["grade"] for c in data["classes"]),list(range(1,13)))
+            self.assertEqual(len(data["assignments"]),36)
+            self.assertEqual(len(data["learning-materials"]),36)
+            for room in data["classes"]:
+                tasks = [a for a in data["assignments"] if a["class_room"]==room["id"]]
+                self.assertEqual(len(set(a["subject"] for a in tasks)),3)
+                for a in tasks:
+                    self.assertEqual(a["type"],"essay")
+                    material = next(m for m in data["learning-materials"] if m["class_room"]==room["id"] and m["subject"]==a["subject"])
+                    response=self.client.get(material["file_url"])
+                    self.assertIn(a["subject"],b"".join(response.streaming_content).decode("utf-8-sig"))
+                    response.close()
+
+    def test_class_messages(self):
+        room = Classroom.objects.get(join_code="EDU10A1")
+        first = room.enrollments.get(student__email__startswith="hs.an@")
+        base = f"/api/messages/{room.pk}/"
+        group = base + "group/"
+        teacher = base + str(room.teacher_id) + "/"
+        direct = base + str(first.student_id) + "/"
+        def send(path, **body):
+            return self.client.post(path, body, format="json")
+        self.login("gv.minh")
+        self.assertEqual(send(group+"create/", name="Hỏi bài").status_code, 200)
+        self.assertEqual(send(group, body="Cả lớp").status_code, 200)
+        self.login("hs.an")
+        self.assertEqual(send(group+"create/", name="Khác").status_code, 404)
+        self.assertEqual(send(teacher, body=" ").status_code, 400)
+        self.assertEqual(send(teacher, body="Hỏi riêng").status_code, 200)
+        self.assertEqual(len(self.client.get(group).json()["items"]), 1)
+        self.login("hs.binh")
+        self.assertEqual(self.client.get(teacher).json()["items"], [])
+        self.assertEqual(self.client.get(direct).json()["items"], [])
+        self.assertEqual(send(direct, body="Chào An").status_code, 200)
+        self.login("gv.minh")
+        items = self.client.get(direct).json()["items"]
+        self.assertEqual([m["body"] for m in items], ["Hỏi riêng"])
+        def unread():
+            return sum(p["unread"] for r in self.client.get("/api/messages/").json() for p in r["peers"])
+        self.assertEqual(unread(), 1)
+        self.assertEqual(send(direct, read=items[0]["id"]).status_code, 200)
+        self.assertEqual(unread(), 0)
+        self.action("remove", id=first.pk)
+        self.assertEqual(self.client.get(direct).status_code, 404)
+        self.login("hs.an")
+        self.assertEqual(self.client.get(group).status_code, 404)
+        self.assertEqual(send(teacher, body="Test").status_code, 404)
+        self.login("ph.an")
+        self.assertEqual(self.client.get("/api/messages/").status_code, 403)
+
+    def test_attendance(self):
+        self.login("gv.minh")
+        room = Classroom.objects.filter(enrollments__status="active").first()
+        self.action("period", room=room.pk, day="2026-12-21", period=1,
+                    subject="Toán", start_time="07:00", end_time="07:45")
+        lesson = room.periods.get()
+        marks = {str(e.student_id): "present" for e in room.enrollments.filter(status="active")}
+        self.action("attendance", 400, id=lesson.pk, marks={})
+        self.action("attendance", 400, id=lesson.pk, marks={**marks, "other": "absent"})
+        self.action("attendance", id=lesson.pk, marks=marks)
+        student = next(iter(marks))
+        marks[student] = "late"
+        notes = {student: "Đến muộn 5 phút"}
+        self.action("attendance", 400, id=lesson.pk, marks=marks, notes={"other": "abc"})
+        self.action("attendance", id=lesson.pk, marks=marks, notes=notes)
+        self.action("attendance", id=lesson.pk, marks=marks)
+        self.action("cancel-period", 400, id=lesson.pk, room=room.pk)
+        def saved(key="attendance"):
+            return next(c for c in self.summary()["classes"] if c["id"] == str(room.pk))["periods"][0][key]
+        self.assertEqual(saved(), marks)
+        self.assertEqual(saved("attendance_notes"), notes)
+        self.action("attendance", id=lesson.pk, marks=marks, notes={student: ""})
+        self.assertEqual(saved("attendance_notes"), {})
+        self.action("attendance", id=lesson.pk, marks=marks, notes=notes)
+        self.login("hs.an")
+        self.assertIsNone(saved("attendance_notes"))
+        self.assertIsNone(saved())
+        self.action("attendance", 403, id=lesson.pk, marks=marks)
+
+    def test_teaching_period(self):
+        self.login("gv.minh")
+        room = self.action("class", name="6A", subject="Toán", grade=6)
+        other = self.action("class", name="6B", subject="Toán", grade=6)
+        args = dict(day="2027-01-12", period=2, subject="Toán", start_time="08:00", end_time="08:45")
+        self.action("period", 400, room=room, **dict(args, end_time="07:30"))
+        self.action("period", room=room, **args)
+        self.action("period", 400, room=other, **dict(args, period=3, start_time="08:30"))
+        self.action("period", 400, room=other, **args)
+        def periods():
+            return next(c["periods"] for c in self.summary()["classes"] if c["id"] == str(room))
+        pk = periods()[0]["id"]
+        self.assertEqual(periods()[0]["start_time"], "08:00")
+        self.action("period", room=room, id=pk, **dict(args, period=3))
+        self.assertEqual(periods()[0]["period"], 3)
+        self.action("cancel-period", 404, room=other, id=pk)
+        self.action("cancel-period", room=room, id=pk)
+        self.assertEqual(periods(), [])
+
+    def test_semester(self):
+        from .models import Semester
+        self.login("gv.minh")
+        args = dict(name="6A", subject="Toán", grade=6, start_year="2026")
+        self.action("class", 400, term=5, **args)
+        pk = self.action("class", term="1", **args)
+        self.action("class", term="1", **args)
+        self.assertEqual(Semester.objects.count(), 1)
+        self.action("edit-class", room=pk, term="2", **args)
+        row = next(c for c in self.summary()["classes"] if c["id"] == str(pk))
+        self.assertEqual(row["semester_label"], "Học kỳ II · 2026–2027")
+        self.assertEqual(row["term"], 2)
+        self.assertEqual(row["start_year"], 2026)
+        self.assertEqual(Semester.objects.count(), 2)
+        self.action("edit-class", room=pk, term="4", **args)
+        row = next(c for c in self.summary()["classes"] if c["id"] == str(pk))
+        self.assertEqual(row["semester_label"], "Kỳ ngoại khóa · 2026–2027")
+
+    def test_exam_windows(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.login("gv.minh")
+        room = Classroom.objects.get(join_code="EDU10A1")
+        args = dict(room=room.pk, title="Giữa kỳ", minutes=45, kind="exam", format="quiz",
+                    questions=[dict(content="2+2?", A="4", B="1", C="2", D="3", answer="A")])
+        pk = self.action("exam", mode="draft", **args)
+        self.action("exam", id=pk, mode="draft", **dict(args, title="Giữa kỳ I"))
+        self.login("hs.an")
+        self.assertFalse(any(a["id"]==str(pk) for a in self.summary()["assignments"]))
+        url = f"/api/exams/{pk}/"
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.action("publish-exam",403,id=pk,mode="open")
+        self.login("gv.minh")
+        start = timezone.now()+timedelta(hours=2)
+        self.action("publish-exam",id=pk,mode="schedule",start=start.isoformat())
+        self.action("publish-exam",404,id=pk,mode="open")
+        essay = self.action("exam",mode="draft",**dict(args,format="essay",prompt="Tự luận"))
+        self.action("publish-exam",id=essay,mode="open")
+        self.login("hs.an")
+        self.assertEqual(self.client.get(url).json()["questions"], [])
+        self.assertFalse(any(q["assignment"]==str(pk) for q in self.summary()["questions"]))
+        self.action("submit",400,id=pk,answers={})
+        self.action("submit",id=essay,text="Bài làm")
+        with patch("core.workflow.timezone.now",return_value=start):
+            q=self.client.get(url).json()["questions"][0]
+            self.assertNotIn("correct_answer",q)
+            self.action("submit",id=pk,answers={q["id"]:"A"})
+            self.action("submit",400,id=pk,answers={q["id"]:"A"})
+        self.login("hs.binh")
+        with patch("core.workflow.timezone.now",return_value=start+timedelta(minutes=45)):
+            self.assertEqual(self.client.get(url).json()["questions"], [])
+            self.action("submit",400,id=pk,answers={q["id"]:"A"})
+
+    def test_deadline_reminder(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Assignment, AlertNotification
+        self.login("gv.minh")
+        pk = self.action("essay", room=Classroom.objects.first().pk, title="Ôn tập",
+                         prompt="Tự luận", due="2099-01-01T00:00:00Z")
+        self.login("hs.binh")
+        self.action("submit", id=pk, text="Bài nộp sớm")
+        due = timezone.now() + timedelta(hours=5)
+        Assignment.objects.filter(pk=pk).update(due_date=due)
+        reminders = AlertNotification.objects.filter(target_id=pk, alert_type="deadline")
+        self.summary()
+        self.assertFalse(reminders.exists())
+        self.login("hs.an")
+        with patch("core.reminders.timezone.now", return_value=due-timedelta(hours=5,seconds=1)):
+            self.summary()
+        with patch("core.reminders.timezone.now", return_value=due):
+            self.summary()
+        self.assertFalse(reminders.exists())
+        with patch("core.reminders.timezone.now", return_value=due-timedelta(hours=5)):
+            self.client.get("/api/notifications/status/")
+        self.assertEqual(reminders.count(), 1)
+        self.summary()
+        self.assertFalse(reminders.get().is_read)
+        self.action("submit", id=pk, text="Đã làm")
+        self.assertTrue(reminders.get().is_read)
+
+    def test_student_notifications(self):
+        room = Classroom.objects.first()
+        self.login("gv.minh")
+        update = dict(room=room.pk, grade=10, subject=room.subject, name=room.name, schedule="Thứ hai")
+        self.action("edit-class", **update)
+        self.action("edit-class", **update)
+        self.action("announce", room=room.pk, message="Nhớ mang vở")
+        task = self.action("essay",room=room.pk,title="Ôn tập",prompt="Tự luận",due="2099-01-01T00:00:00Z")
+        self.login("hs.an")
+        notices=self.summary()["alerts-notifications"]
+        self.assertEqual(len(notices),3)
+        self.assertEqual(notices[-1]["target_id"],str(task))
+        self.assertEqual(self.client.get("/api/notifications/status/").data["unread"],3)
+        item=self.action("submit",id=task,text="Bài làm")
+        self.action("read",id=notices[0]["id"])
+        self.action("read-all")
+        self.login("gv.minh")
+        self.action("grade",id=item,score="8",feedback="Tốt")
+        self.login("hs.binh")
+        self.action("read",404,id=notices[0]["id"])
+        self.action("announce",403,room=room.pk,message="Test")
+        self.assertEqual(len(self.summary()["alerts-notifications"]),3)
+        self.login("hs.an")
+        self.assertEqual(self.client.get("/api/notifications/status/").data["unread"],1)
+        self.assertEqual(self.summary()["alerts-notifications"][-1]["alert_type"],"grade")

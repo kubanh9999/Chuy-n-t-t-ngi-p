@@ -1,0 +1,126 @@
+.directory-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 16px;
+  border-bottom: 1px solid #e7edf4;
+  scroll-margin: 12px;
+}
+.admin-shell .directory .directory-heading h2 {
+  border: 0;
+}
+.directory-heading button {
+  flex: none;
+}
+.desk .directory .audit-tools select {
+  max-width: min(100%, 300px);
+}
+.admin-shell .directory td:nth-child(3) {
+  white-space: normal;
+}
+.desk .directory :is(.remove, .unlock),
+.directory .locked {
+  padding: 5px 10px;
+  color: #a32d43;
+  background: #fff0f1;
+  font-size: 12px;
+}
+.desk .directory .unlock {
+  color: #097054;
+  background: #e3f7ee;
+}
+.directory td button + button {
+  margin-left: 7px;
+}
+.desk .directory .directory-editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 18px;
+  margin: 0;
+  background: #f6faff;
+  border-bottom: 1px solid #dee7ee;
+}
+.directory-editor label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.desk .directory-editor label :is(input, select) {
+  width: 100%;
+  font-weight: 400;
+}
+.directory-editor :is(b, div) {
+  grid-column: 1/-1;
+}
+.directory-editor div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+}
+@container (max-width:600px) {
+  .desk .directory .directory-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .directory-heading {
+    padding: 10px;
+  }
+  .admin-shell .directory .directory-heading h2 {
+    padding: 0;
+  }
+}
+
+.person-picker {
+  position: relative;
+  min-width: 0;
+  align-self: start;
+}
+.person-picker svg {
+  position: absolute;
+  left: 12px;
+  top: 39px;
+  color: #60738b;
+  pointer-events: none;
+}
+.desk .directory .person-picker input[type="search"] {
+  margin-top: 5px;
+  width: 100%;
+  padding-left: 36px;
+  font-size: 14px;
+}
+.person-picker ul {
+  margin: 4px 0 0;
+  max-height: 204px;
+  overflow: auto;
+  background: white;
+  border: 1px solid #d5e2ed;
+  border-radius: 9px;
+}
+.person-picker li {
+  padding: 8px 13px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.person-picker li.highlight,
+.person-picker li:hover {
+  background: #ecf5ff;
+  color: #174c85;
+}
+.person-picker li[aria-selected="true"] {
+  box-shadow: inset 3px 0 #287d53;
+}
+.desk .person-picker [role="alert"] {
+  color: #ab2743;
+}
+
+.directory .audit-tools .person-picker {
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+.directory .audit-tools .person-picker svg {
+  top: 12px;
+}
+.directory .audit-tools .person-picker ul {
+  font-size: 13px;
+}

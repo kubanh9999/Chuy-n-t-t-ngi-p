@@ -71,8 +71,12 @@ def scope(user, qs):
     if model in (ClassEnrollment, LearningAnalytic):
         return qs.filter(class_room__in=rooms, student__in=students)
     if model in (Assignment, LearningMaterial):
+        if model == Assignment and not teacher:
+            qs = qs.filter(Q(exam_kind="") | Q(opens_at__isnull=False))
         return qs.filter(class_room__in=rooms)
     if model == Question:
+        if not teacher:
+            qs = qs.filter(assignment__exam_kind="")
         return qs.filter(assignment__class_room__in=rooms)
     if model == Submission:
         return qs.filter(assignment__class_room__in=rooms, student__in=students)
@@ -109,7 +113,7 @@ class AuditLogViewSet(ScopedViewSet):
 
 
 class ClassroomViewSet(ScopedViewSet):
-    queryset = Classroom.objects.select_related("teacher").all()
+    queryset = Classroom.objects.select_related("teacher", "semester").prefetch_related("periods")
     serializer_class = ClassroomSerializer
 
 

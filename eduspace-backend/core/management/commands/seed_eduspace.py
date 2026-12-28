@@ -74,6 +74,7 @@ class Command(BaseCommand):
             defaults={
                 "teacher": users["gv.minh@eduspace.edu.vn"],
                 "name": "Tin học & STEM 10A1",
+                "grade": 10,
                 "subject": "Tin học / AI Cơ bản",
                 "description": "Lớp học thử nghiệm hệ sinh thái lớp học thông minh EduSpace",
             },
@@ -90,6 +91,7 @@ class Command(BaseCommand):
             class_room=classroom,
             title="Chuyên đề 1: Tư duy thuật toán và giải quyết vấn đề",
             defaults={
+                "subject": classroom.subject,
                 "uploaded_by": users["gv.minh@eduspace.edu.vn"],
                 "file_url": "https://example.com/materials/chuyen-de-1.pdf",
                 "file_type": "pdf",
@@ -110,6 +112,7 @@ class Command(BaseCommand):
             class_room=classroom,
             title="Bài tập thực hành 01: Biến, điều kiện và vòng lặp",
             defaults={
+                "subject": classroom.subject,
                 "created_by": users["gv.minh@eduspace.edu.vn"],
                 "type": "quiz_practice",
                 "is_ai_generated": True,

@@ -3,6 +3,10 @@ import Header from '../pages/Header';
 import Footer from '../pages/Footer';
 import { useState } from "react";
 import {
+  BookOpen,
+  ClipboardList,
+  MessagesSquare,
+  TrendingUp,
   Mail,
   Lock,
   Eye,
@@ -30,7 +34,7 @@ export default function Login() {
 
     try {
       await authenticate(username, password, remember);
-      window.location.assign("/dashboard");
+      window.location.assign(new URLSearchParams(location.search).get("next")==="chat" ? "/dashboard/student?tab=chat" : "/dashboard");
 
     } catch (err) {
       setError(
@@ -44,10 +48,10 @@ export default function Login() {
   };
 
   const features = [
-    { icon: "🤖", title: "Trợ lý AI", desc: "học tập" },
-    { icon: "📊", title: "Quản lý", desc: "hiệu quả" },
-    { icon: "🎓", title: "Học tập", desc: "linh hoạt" },
-    { icon: "🚀", title: "Phát triển", desc: "toàn diện" },
+    { icon: MessagesSquare, title: "Hỏi đáp", desc: "với gia sư" },
+    { icon: ClipboardList, title: "Quản lý", desc: "bài tập" },
+    { icon: BookOpen, title: "Học liệu", desc: "theo lớp" },
+    { icon: TrendingUp, title: "Theo dõi", desc: "tiến độ" },
   ];
 
   return (
@@ -78,30 +82,24 @@ export default function Login() {
 
           <div className="w-36 h-1.5 bg-amber-400 rounded-full mt-6 mb-9" />
 
-          <div className="grid grid-cols-4 gap-3">
-            {features.map((item) => (
-              <div
-                key={item.title}
-                className="bg-white/80 rounded-2xl p-4 text-center shadow-sm border border-sky-100"
-              >
-                <div className="text-3xl mb-3">{item.icon}</div>
-                <p className="font-bold text-slate-800 text-sm">
-                  {item.title}
-                </p>
-                <p className="text-slate-500 text-sm">{item.desc}</p>
-              </div>
+          <ul className="grid grid-cols-4 divide-x divide-slate-200 py-2">
+            {features.map(({ icon: Icon, title, desc }) => (
+              <li key={title} className="text-center text-sm">
+                <Icon aria-hidden="true" size={26} strokeWidth={1.7} className="mx-auto mb-3 text-blue-700" />
+                <p className="font-semibold text-slate-800">{title}</p>
+                <p className="text-slate-600">{desc}</p>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="mt-12 rounded-3xl bg-gradient-to-br from-sky-100 to-blue-200 p-8">
-            <div className="text-7xl mb-4">🤖 📚 🌎</div>
-            <h3 className="text-xl font-bold text-blue-900">
-              Cùng EduSpace khám phá tri thức
-            </h3>
-            <p className="text-blue-800 mt-2">
-              Kết nối giáo viên, học sinh và phụ huynh
-              trong một hệ sinh thái học tập thông minh.
-            </p>
+          <div className="mt-10 flex items-start gap-4 border-t border-slate-200 pt-6">
+            <Users aria-hidden="true" size={24} strokeWidth={1.7} className="mt-0.5 shrink-0 text-blue-700" />
+            <div>
+              <h3 className="font-semibold text-slate-900">Kết nối gia đình và nhà trường</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Giáo viên giao bài, học sinh nộp bài và phụ huynh theo dõi kết quả từng môn ngay trên EduSpace.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -111,11 +109,11 @@ export default function Login() {
           <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/70 border border-sky-100 p-7 sm:p-10">
 
             <div className="text-center mb-8">
-              <img
+              <a href="/" aria-label="EduSpace – Về trang chủ"><img
                 src={logoImg}
                 alt="EduSpace"
                 className="h-20 mx-auto object-contain mb-4"
-              />
+              /></a>
 
               <h2 className="text-3xl font-extrabold text-slate-900">
                 Đăng nhập EduSpace

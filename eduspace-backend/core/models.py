@@ -78,7 +78,67 @@ class AuditLog(models.Model):
         db_table = "audit_logs"
 
 
+class Semester(models.Model):
+    start_year = models.PositiveSmallIntegerField()
+    term = models.PositiveSmallIntegerField(choices=[(1, "Học kỳ I"), (2, "Học kỳ II"), (3, "Học kỳ hè"), (4, "Kỳ ngoại khóa")])
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["start_year", "term"], name="unique_school_semester")
+        ]
+
+    def __str__(self):
+        return f"{self.get_term_display()} · {self.start_year}–{self.start_year + 1}"
+
+
+class ClassChatGroup(models.Model):
+    room = models.OneToOneField("Classroom", on_delete=models.CASCADE, related_name="chat_group")
+    name = models.CharField(max_length=100)
+
+
+class ClassMessage(models.Model):
+    room = models.ForeignKey("Classroom", on_delete=models.CASCADE, related_name="class_messages")
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sent_class_messages")
+    # A null recipient denotes the whole class.
+    recipient = models.ForeignKey(User, null=True, on_delete=models.CASCADE, related_name="direct_messages")
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    unread_by = models.ManyToManyField(User, related_name="unread_class_messages")
+
+    class Meta:
+        indexes = [models.Index(fields=["room", "recipient", "sender", "id"])]
+
+
+class TeachingPeriod(models.Model):
+    attendance = models.JSONField(default=dict, blank=True)
+    attendance_notes = models.JSONField(default=dict, blank=True)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    room = models.ForeignKey("Classroom", on_delete=models.CASCADE, related_name="periods")
+    teacher = models.ForeignKey(User, on_delete=models.CASCADE)
+    day = models.DateField()
+    period = models.PositiveSmallIntegerField()
+    subject = models.CharField(max_length=100)
+    location = models.CharField(max_length=80, blank=True)
+
+    class Meta:
+        ordering = ["day", "period"]
+        constraints = [
+            models.UniqueConstraint(fields=["teacher", "day", "period"], name="unique_teacher_period")
+        ]
+
+
 class Classroom(models.Model):
+    semester = models.ForeignKey(Semester, null=True, blank=True, on_delete=models.PROTECT, related_name="classes")
+    grade = models.PositiveSmallIntegerField(null=True, blank=True, choices=[(n, f"Lớp {n}") for n in range(1, 13)])
+
+    @property
+    def school_level(self):
+        if self.grade is None:
+            return "Chưa phân khối"
+        return "Tiểu học" if self.grade <= 5 else "THCS" if self.grade <= 9 else "THPT"
+
     schedule = models.CharField(max_length=200, blank=True, default="")
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     teacher = models.ForeignKey(
@@ -123,6 +183,10 @@ class ClassEnrollment(models.Model):
 
 
 class Assignment(models.Model):
+    exam_kind = models.CharField(max_length=12, blank=True, default="")
+    opens_at = models.DateTimeField(null=True, blank=True)
+    duration_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    subject = models.CharField(max_length=100, blank=True, default="")
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     class_room = models.ForeignKey(
         Classroom,
@@ -152,6 +216,7 @@ class Assignment(models.Model):
 
 
 class Question(models.Model):
+    position = models.PositiveSmallIntegerField(default=0)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assignment = models.ForeignKey(
         Assignment,
@@ -195,6 +260,7 @@ class Submission(models.Model):
 
 
 class LearningMaterial(models.Model):
+    subject = models.CharField(max_length=100, blank=True, default="")
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     class_room = models.ForeignKey(
         Classroom,
@@ -303,6 +369,7 @@ class LearningAnalytic(models.Model):
 
 
 class AlertNotification(models.Model):
+    target_id = models.UUIDField(null=True, blank=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     recipient = models.ForeignKey(
         User,
@@ -329,3 +396,8 @@ class AlertNotification(models.Model):
 
     class Meta:
         db_table = "alerts_notifications"
+        constraints = [
+            models.UniqueConstraint(fields=["recipient", "target_id"],
+                                    condition=models.Q(alert_type="deadline"),
+                                    name="one_deadline_per_student_task")
+        ]

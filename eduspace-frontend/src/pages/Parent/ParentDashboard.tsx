@@ -1,8 +1,9 @@
+import GradeReport from "./GradeReport";
 import { useDesk, date } from "../../components/desk";
-import { Progress } from "../../components/DashboardLayout";
+import ParentProgress from "./ParentProgress";
 export default function ParentDashboard() {
-  const { tab, data, name, run } = useDesk();
-  if (tab === "Tiến độ") return <Progress />;
+  const { tab, data, run } = useDesk();
+  if (tab === "Tiến độ") return <ParentProgress />;
   if (tab === "Thông báo")
     return (
       <>
@@ -27,16 +28,5 @@ export default function ParentDashboard() {
           ))}
       </>
     );
-  return (
-    <>
-      {!data.submissions.length && <section>Chưa có bài nộp.</section>}
-      {data.submissions.map((s) => (
-        <section key={s.id}>
-          <small>{name(s.student)}</small>
-          <h2>{data.assignments.find((a) => a.id === s.assignment)?.title}</h2>
-          <strong>{s.score}/10</strong> · {s.ai_feedback}
-        </section>
-      ))}
-    </>
-  );
+  return <GradeReport />;
 }

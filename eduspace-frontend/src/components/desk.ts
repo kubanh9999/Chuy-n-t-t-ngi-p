@@ -11,14 +11,30 @@ type Row = {
   parent: string;
   class_room: string;
   subject: string;
+  teacher: string;
+  grade: number | null;
+  semester: number | null;
+  semester_label: string | null;
+  term: number | null;
+  start_year: number | null;
+  school_level: string;
   schedule: string;
+  periods: {id:string; day:string; period:number; attendance:Record<string,string>|null; attendance_notes:Record<string,string>|null; start_time:string|null; end_time:string|null; subject:string; location:string}[];
   join_code: string;
   title: string;
+  type: string;
+  submitted_at: string;
+  content_url: string | null;
   assignment: string;
   due_date: string;
+  exam_kind: "" | "test" | "exam";
+  opens_at: string | null;
+  duration_minutes: number;
+  position: number;
   options_json: Record<string, string>;
   content: string;
-  score: string;
+  max_score: string;
+  score: string | null;
   ai_feedback: string;
   answers_json: Record<string, string>;
   avg_score: string;
@@ -27,6 +43,8 @@ type Row = {
   file_url: string;
   status: string;
   message: string;
+  alert_type: string;
+  target_id: string | null;
   is_read: boolean;
   session: string;
   sender_role: string;
@@ -34,6 +52,7 @@ type Row = {
   action: string;
   user: string;
   created_at: string;
+  resource_id?: string;
   resource_type: string;
   correct_answer: string;
 };
@@ -54,3 +73,16 @@ export const fields = (e: FormEvent<HTMLFormElement>) => {
 };
 export const date = (s: string) =>
   s ? new Date(s).toLocaleString("vi-VN") : "Không giới hạn";
+
+export const levels = [
+  {name:"Tiểu học", grades:[1,2,3,4,5]},
+  {name:"THCS", grades:[6,7,8,9]},
+  {name:"THPT", grades:[10,11,12]},
+];
+export function gradeLabel(room: Pick<Row,"grade"|"school_level"|"semester_label">){
+  return (room.grade ? room.school_level+" · Khối "+room.grade : "Chưa phân khối") + (room.semester_label ? " · "+room.semester_label : "");
+}
+
+export function subjectsFor(data:Data, room:Row){
+ return Array.from(new Set([room.subject,...data.assignments.filter(a=>a.class_room===room.id).map(a=>a.subject),...data["learning-materials"].filter(m=>m.class_room===room.id).map(m=>m.subject)].filter(Boolean)))
+}
