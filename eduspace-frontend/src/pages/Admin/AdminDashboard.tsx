@@ -1,131 +1,612 @@
-
+import { SemesterFilter } from "../../components/Semester";
+import {subjectsFor} from "../../components/desk";
+import AuditLog from "./AuditLog";
+import { useState } from "react";
 import {
-  Users, GraduationCap, BookOpen, School,
-  TrendingUp, UserPlus, ShieldCheck,
-  Activity, FileText, ArrowUpRight
-} from 'lucide-react';
+  ChevronLeft,
+  ChevronRight,
+  Users,
+  UserCheck,
+  UserLock,
+  GraduationCap,
+  Link2,
+  HeartHandshake,
+  Search,
+  Plus,
+  ArrowDown,
+  ArrowUp,
+} from "lucide-react";
+import { fields, levels, useDesk, type Data } from "../../components/desk";
+import { useAuthStore } from "../../store/authStore";
+import "./directory.css";
 
-const stats = [
-  { title: 'Tổng người dùng', value: '1,250', icon: Users, color: 'blue', percent: '+12.5%' },
-  { title: 'Giáo viên', value: '85', icon: GraduationCap, color: 'emerald', percent: '+8.2%' },
-  { title: 'Học sinh', value: '1,120', icon: Users, color: 'violet', percent: '+15.3%' },
-  { title: 'Lớp học', value: '45', icon: School, color: 'amber', percent: '+5.4%' },
-];
+type Person = Data["users"][number];
+const labels: Record<string, string> = {
+  Admin: "Quản trị viên",
+  Teacher: "Giáo viên",
+  Student: "Học sinh",
+  Parent: "Phụ huynh",
+};
+const normalize = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d");
+const size = 10;
 
 export default function AdminDashboard() {
-  return (
-    <div className="space-y-7">
+  const { tab } = useDesk();
+  if (tab === "Lớp học") return <SchoolClasses />;
+  return tab === "Nhật ký" ? (
+    <AuditLog />
+  ) : (
+    <Directory key={tab} family={tab === "Gia đình"} />
+  );
+}
 
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+function Directory({ family }: { family: boolean }) {
+  const { data, run } = useDesk();
+  const me = useAuthStore((s) => s.user);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [asc, setAsc] = useState(false);
+  const [editor, setEditor] = useState<Person | "new" | null>(null);
+  const editing = editor && editor !== "new" ? editor : null;
+  const users = new Map(data.users.map((u) => [u.id, u]));
+  const roles = new Map(data.roles.map((r) => [r.id, r.name]));
+  const links = data["parent-student-links"];
+  const active = data.users.filter((u) => u.is_active).length;
+  const stats = family
+    ? [
+        { title: "Liên kết gia đình", value: links.length, Icon: Link2 },
+        {
+          title: "Phụ huynh đã liên kết",
+          value: new Set(links.map((l) => l.parent)).size,
+          Icon: HeartHandshake,
+        },
+        {
+          title: "Học sinh đã liên kết",
+          value: new Set(links.map((l) => l.student)).size,
+          Icon: GraduationCap,
+        },
+      ]
+    : [
+        { title: "Tổng tài khoản", value: data.users.length, Icon: Users },
+        { title: "Đang hoạt động", value: active, Icon: UserCheck },
+        { title: "Đã khóa", value: data.users.length - active, Icon: UserLock },
+      ];
+  const [parentQuery, setParentQuery] = useState("");
+  const parentTerm = normalize(parentQuery.trim());
+  const person = (u?: Person) => {
+    if (!u) return "—";
+    const parts = u.full_name.trim().split(/\s+/);
+    return (
+      <div className="audit-person">
+        <span data-role={roles.get(u.role)} aria-hidden>
+          {(
+            parts[0].charAt(0) +
+            (parts.length > 1 ? parts.at(-1)?.charAt(0) : "")
+          ).toUpperCase()}
+        </span>
         <div>
-          <p className="text-sm text-blue-600 font-semibold">ADMINISTRATOR</p>
-          <h1 className="text-2xl font-extrabold text-slate-800 mt-1">
-            Tổng quan hệ thống
-          </h1>
-          <p className="text-sm text-slate-500 mt-2">
-            Chào mừng bạn đến với trung tâm quản trị EduSpace.
-          </p>
+          {u.full_name}
+          <small>{u.email}</small>
         </div>
-
-        <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-semibold text-sm">
-          <UserPlus size={18} />
-          Thêm người dùng
-        </button>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        {stats.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div key={item.title} className="bg-white border border-sky-100 rounded-2xl p-5 shadow-sm">
-              <div className="flex justify-between">
-                <div className="w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center">
-                  <Icon className="text-blue-600" size={23} />
-                </div>
-                <span className="text-xs text-emerald-600 font-bold flex items-center">
-                  <TrendingUp size={14} /> {item.percent}
-                </span>
-              </div>
-              <p className="text-sm text-slate-500 mt-5">{item.title}</p>
-              <h2 className="text-3xl font-extrabold text-slate-800 mt-1">{item.value}</h2>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-
-        <div className="xl:col-span-2 bg-white rounded-2xl border border-sky-100 p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="font-bold text-slate-800 text-lg">Tổng quan người dùng</h2>
-              <p className="text-sm text-slate-400 mt-1">Thống kê phân bổ tài khoản</p>
-            </div>
-            <Activity className="text-blue-600" />
-          </div>
-
-          <div className="space-y-6">
-            {[
-              { name: 'Học sinh', value: 89, count: '1,120', color: 'bg-blue-500' },
-              { name: 'Giáo viên', value: 7, count: '85', color: 'bg-emerald-500' },
-              { name: 'Phụ huynh', value: 4, count: '45', color: 'bg-amber-400' },
-            ].map((item) => (
-              <div key={item.name}>
-                <div className="flex justify-between text-sm mb-2">
-                  <span className="font-semibold text-slate-700">{item.name}</span>
-                  <span className="text-slate-500">{item.count} ({item.value}%)</span>
-                </div>
-                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                  <div className={`${item.color} h-full rounded-full`} style={{ width: `${item.value}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 grid grid-cols-2 gap-4">
-            <div className="p-4 bg-sky-50 rounded-xl">
-              <p className="text-sm text-slate-500">Tài khoản hoạt động</p>
-              <p className="text-2xl font-bold text-blue-700 mt-1">1,210</p>
-            </div>
-            <div className="p-4 bg-amber-50 rounded-xl">
-              <p className="text-sm text-slate-500">Chờ xác nhận</p>
-              <p className="text-2xl font-bold text-amber-600 mt-1">12</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-sky-100 p-6 shadow-sm">
-          <h2 className="font-bold text-slate-800 text-lg">Hoạt động gần đây</h2>
-          <p className="text-sm text-slate-400 mt-1 mb-6">Lịch sử hệ thống</p>
-
-          {[
-            ['Tạo tài khoản giáo viên', 'Nguyễn Văn A', '10 phút trước'],
-            ['Thêm lớp học mới', 'Lớp 10A1', '30 phút trước'],
-            ['Cập nhật phân quyền', 'Tài khoản giáo viên', '1 giờ trước'],
-            ['Đăng nhập hệ thống', 'Quản trị viên', '2 giờ trước'],
-          ].map((item, i) => (
-            <div key={i} className="flex gap-3 mb-5">
-              <div className="w-9 h-9 shrink-0 bg-blue-50 rounded-xl flex items-center justify-center">
-                <FileText size={17} className="text-blue-600" />
-              </div>
+    );
+  };
+  const term = normalize(query.trim());
+  const matches = (u?: Person) =>
+    u && normalize(u.full_name + " " + u.email).includes(term);
+  const rows = (family ? links : data.users)
+    .filter((r) =>
+      family
+        ? (filter ? r.parent === filter : !parentTerm || normalize([users.get(r.parent)?.full_name, users.get(r.parent)?.email].join(" ")).includes(parentTerm)) &&
+          (matches(users.get(r.parent)) || matches(users.get(r.student)))
+        : matches(r) &&
+          (!filter || r.role === filter) &&
+          (!status || String(r.is_active) === status),
+    )
+    .sort(
+      (a, b) =>
+        (asc ? 1 : -1) * (Date.parse(a.created_at) - Date.parse(b.created_at)),
+    );
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const current = Math.min(page, pages);
+  const start = (current - 1) * size;
+  const reset = () => {
+    setQuery("");
+    setFilter("");
+    setParentQuery("");
+    setStatus("");
+    setPage(1);
+  };
+  const add = family ? "Thêm liên kết" : "Thêm tài khoản";
+  const title = family ? "Danh sách liên kết" : "Danh sách tài khoản";
+  const columns = family
+    ? ["Phụ huynh", "Học sinh"]
+    : ["Người dùng", "Vai trò", "Trạng thái"];
+  return (
+    <>
+      <div className="audit-overview">
+        <h2>{family ? "Tổng quan gia đình" : "Tổng quan tài khoản"}</h2>
+        <div>
+          {stats.map(({ title, value, Icon }) => (
+            <div key={title}>
+              <Icon size={42} />
               <div>
-                <p className="text-sm font-semibold text-slate-700">{item[0]}</p>
-                <p className="text-xs text-slate-500 mt-1">{item[1]}</p>
-                <p className="text-xs text-slate-400 mt-1">{item[2]}</p>
+                {title}
+                <b>{value}</b>
               </div>
             </div>
           ))}
         </div>
       </div>
-
-      <div className="bg-gradient-to-r from-blue-600 to-sky-500 rounded-2xl p-6 text-white flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-bold">Quản lý hệ sinh thái EduSpace</h3>
-          <p className="text-sm text-blue-100 mt-2">Quản lý người dùng, vai trò và các hoạt động toàn hệ thống.</p>
+      <div className="audit directory">
+        <div className="directory-heading">
+          <h2>{title}</h2>
+          <button className="view-event" onClick={() => setEditor("new")}>
+            <Plus size={15} />
+            {add}
+          </button>
         </div>
-        <ShieldCheck size={45} className="hidden sm:block opacity-80" />
+        {editor && (
+          <form
+            key={editing?.id || "new"}
+            className="directory-editor"
+            onSubmit={async (e) => {
+              const values = fields(e);
+              if (
+                await run(family ? "link" : editing ? "edit-user" : "user", {
+                  ...values,
+                  id: editing?.id,
+                })
+              ) {
+                setEditor(null);
+                if (!editing) {
+                  reset();
+                  setAsc(false);
+                }
+              }
+            }}
+          >
+            <b>{editing ? "Chỉnh sửa tài khoản" : add}</b>
+            {family ? (
+              <>
+                <PersonPicker
+                  name="parent"
+                  label="Phụ huynh"
+                  people={data.users.filter(
+                    (u) => roles.get(u.role) === "Parent",
+                  )}
+                />
+                <PersonPicker
+                  name="student"
+                  label="Học sinh"
+                  people={data.users.filter(
+                    (u) => roles.get(u.role) === "Student",
+                  )}
+                />
+              </>
+            ) : (
+              <>
+                <label>
+                  Họ tên
+                  <input
+                    name="name"
+                    maxLength={120}
+                    defaultValue={editing?.full_name}
+                    required
+                  />
+                </label>
+                <label>
+                  Email
+                  <input
+                    name="email"
+                    maxLength={150}
+                    type="email"
+                    defaultValue={editing?.email}
+                    required
+                  />
+                </label>
+                <label>
+                  Vai trò
+                  <select name="role" defaultValue={editing?.role} required>
+                    <option value="">Chọn vai trò</option>
+                    {data.roles.map((r) => (
+                      <option value={r.id} key={r.id}>
+                        {labels[r.name] || r.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {editing ? "Mật khẩu mới (tùy chọn)" : "Mật khẩu"}
+                  <input
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Từ 8 ký tự"
+                    minLength={8}
+                    maxLength={128}
+                    required={!editing}
+                  />
+                </label>
+              </>
+            )}
+            <div>
+              <button type="button" onClick={() => setEditor(null)}>
+                Hủy
+              </button>
+              <button className="view-event">
+                {editing ? "Lưu thay đổi" : add}
+              </button>
+            </div>
+          </form>
+        )}
+        <div className="audit-tools">
+          <label>
+            <Search size={17} />
+            <input
+              type="search"
+              aria-label="Tìm theo tên hoặc email"
+              placeholder="Tìm theo tên hoặc email…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          {family ? (
+            <PersonPicker name="parent-filter" label="Tất cả phụ huynh"
+              people={data.users.filter(u=>roles.get(u.role)==="Parent")}
+              search={{text: parentQuery, id: filter, change: (text,id)=>{
+                setParentQuery(text);
+                setFilter(id);
+                setPage(1);
+              }}}
+            />
+          ) : (
+          <select
+            aria-label="Lọc vai trò"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">
+              Tất cả vai trò
+            </option>
+            {data.roles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {labels[r.name] || r.name}
+                  </option>
+                ))}
+          </select>)}
+          {!family && (
+            <select
+              aria-label="Lọc trạng thái"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="true">Đang hoạt động</option>
+              <option value="false">Đã khóa</option>
+            </select>
+          )}
+          {(query || filter || status || parentQuery) && (
+            <button onClick={reset}>Xóa lọc</button>
+          )}
+        </div>
+        <div
+          className="audit-scroll"
+          role="region"
+          aria-label={title}
+          tabIndex={0}
+        >
+          <table aria-label={title}>
+            <thead>
+              <tr>
+                <th>STT</th>
+                {columns.map((c) => (
+                  <th key={c}>{c}</th>
+                ))}
+                <th aria-sort={asc ? "ascending" : "descending"}>
+                  <button
+                    onClick={() => {
+                      setAsc(!asc);
+                      setPage(1);
+                    }}
+                  >
+                    {family ? "Ngày liên kết" : "Ngày tạo"}
+                    {asc ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+                  </button>
+                </th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(start, start + size).map((r, i) => {
+                const role = roles.get(r.role) || "";
+                const parent = users.get(r.parent),
+                  student = users.get(r.student);
+                const toggle = r.is_active ? "Khóa" : "Mở khóa";
+                return (
+                  <tr key={r.id}>
+                    <td>{start + i + 1}</td>
+                    {family ? (
+                      <>
+                        <td>{person(parent)}</td>
+                        <td>{person(student)}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td>{person(r)}</td>
+                        <td>{labels[role] || role}</td>
+                        <td>
+                          <span
+                            className={
+                              r.is_active
+                                ? "audit-event login"
+                                : "audit-event locked"
+                            }
+                          >
+                            {r.is_active ? "Đang hoạt động" : "Đã khóa"}
+                          </span>
+                        </td>
+                      </>
+                    )}
+                    <td>
+                      <time dateTime={r.created_at}>
+                        {new Date(r.created_at).toLocaleDateString("vi-VN")}
+                      </time>
+                    </td>
+                    <td>
+                      {family ? (
+                        <button
+                          className="remove"
+                          onClick={() =>
+                            confirm(
+                              "Gỡ liên kết giữa " +
+                                parent?.full_name +
+                                " và " +
+                                student?.full_name +
+                                "?",
+                            ) && run("unlink", { id: r.id })
+                          }
+                        >
+                          Gỡ liên kết
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            className="view-event"
+                            onClick={() => {
+                              setEditor(r);
+                              document
+                                .querySelector(".directory-heading")
+                                ?.scrollIntoView({ block: "start" });
+                            }}
+                          >
+                            Sửa
+                          </button>
+                          {me?.id !== r.id && (
+                            <button
+                              className={r.is_active ? "remove" : "unlock"}
+                              onClick={() =>
+                                confirm(
+                                  toggle + " tài khoản " + r.email + "?",
+                                ) && run("toggle", { id: r.id })
+                              }
+                            >
+                              {toggle}
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {!rows.length && (
+          <div className="audit-empty">
+            {query || filter || status || parentQuery
+              ? "Không tìm thấy kết quả phù hợp."
+              : family
+                ? "Chưa có liên kết gia đình."
+                : "Chưa có tài khoản."}
+          </div>
+        )}
+        <footer>
+          <span aria-live="polite">
+            {rows.length ? start + 1 : 0}–{Math.min(start + size, rows.length)}{" "}
+            trong {rows.length} {family ? "liên kết" : "tài khoản"}
+          </span>
+          <button
+            aria-label="Trang trước"
+            disabled={current === 1}
+            onClick={() => setPage(current - 1)}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <b>
+            {current} / {pages}
+          </b>
+          <button
+            aria-label="Trang sau"
+            disabled={current === pages}
+            onClick={() => setPage(current + 1)}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </footer>
       </div>
-
-    </div>
+    </>
   );
+}
+
+function PersonPicker({
+  name,
+  label,
+  people,
+  search,
+}: {
+  name: string;
+  label: string;
+  people: Person[];
+  search?: {text:string; id:string; change:(text:string,id:string)=>void};
+}) {
+  const [localText, setText] = useState("");
+  const [localId, setId] = useState("");
+  const text = search?.text ?? localText;
+  const id = search?.id ?? localId;
+  function update(value:string, key:string){
+    if(search) return search.change(value,key);
+    setText(value);
+    setId(key);
+  }
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const selected = people.find((p) => p.id === id);
+  const term = selected ? "" : normalize(text.trim());
+  const results = people.filter((p) =>
+    normalize(p.full_name + " " + p.email).includes(term),
+  );
+  const matches = results.slice(0, 30);
+  const list = name + "-results";
+  function choose(p: Person) {
+    update(p.full_name + " · " + p.email,p.id);
+    setOpen(false);
+  }
+  return (
+    <span className="person-picker">
+      {!search && <label htmlFor={name + "-search"}>{label}</label>}
+      <input type="hidden" name={name} value={selected?.id || ""} />
+      <Search size={16} aria-hidden />
+      <input
+        id={name + "-search"}
+        type="search"
+        role="combobox"
+        autoComplete="off"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={list}
+        aria-activedescendant={
+          open && matches[index] ? list + index : undefined
+        }
+        aria-label={label}
+        required={!search}
+        pattern={selected || search ? undefined : "^$"}
+        placeholder={search && !open ? label : "Tìm theo tên hoặc email…"}
+        value={text}
+        onFocus={(e) => {
+          e.target.select();
+          setOpen(true);
+          setIndex(0);
+        }}
+        onClick={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onChange={(e) => {
+          update(e.target.value,"");
+          setOpen(true);
+          setIndex(0);
+          document.getElementById(list)?.scrollTo?.(0, 0);
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Escape") {
+            e.preventDefault();
+            setOpen(false);
+          }
+          if (e.key === "Enter" && open) {
+            e.preventDefault();
+            if (matches[index]) choose(matches[index]);
+          }
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const next = Math.max(
+              0,
+              Math.min(
+                matches.length - 1,
+                open ? index + (e.key === "ArrowDown" ? 1 : -1) : 0,
+              ),
+            );
+            setOpen(true);
+            setIndex(next);
+            requestAnimationFrame(() =>
+              document
+                .getElementById(list + next)
+                ?.scrollIntoView?.({ block: "nearest" }),
+            );
+          }
+        }}
+      />
+      <ul id={list} role="listbox" aria-label={label} hidden={!open}>
+        {search && open && <li role="option" aria-selected={!text} onMouseDown={e=>e.preventDefault()} onClick={()=>{update("","");setOpen(false)}}>{label}</li>}
+        {open &&
+          matches.map((p, i) => (
+            <li
+              key={p.id}
+              id={list + i}
+              role="option"
+              aria-selected={id === p.id}
+              className={i === index ? "highlight" : ""}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(p)}
+            >
+              {p.full_name}
+              <small>{p.email}</small>
+            </li>
+          ))}
+        {results.length > matches.length && (
+          <li role="presentation">
+            Đang hiện 30 / {results.length} kết quả. Nhập thêm để thu hẹp danh
+            sách.
+          </li>
+        )}
+        {!matches.length && (
+          <li role="presentation">Không tìm thấy tài khoản phù hợp.</li>
+        )}
+      </ul>
+      {!search && !open && text && !selected && (
+        <small role="alert">Chọn một tài khoản từ danh sách.</small>
+      )}
+    </span>
+  );
+}
+
+function SchoolClasses(){
+ const {data,name}=useDesk()
+ const [semester,setSemester]=useState("")
+ const [level,setLevel]=useState("")
+ const [grade,setGrade]=useState("")
+ const [query,setQuery]=useState("")
+ const rooms=data.classes.filter(c=>(!semester||String(c.semester)===semester)&&(!level||level===c.school_level)&&(!grade||String(c.grade)===grade)&&normalize([c.name,c.subject,name(c.teacher)].join(" ")).includes(normalize(query.trim())))
+ return <>
+ <div className="audit-overview"><h2>Lớp học theo cấp</h2><div>{levels.map(l=><div key={l.name}><GraduationCap size={42}/><div>{l.name} · Khối {l.grades[0]}–{l.grades.at(-1)}<b>{data.classes.filter(c=>c.school_level===l.name).length}</b></div></div>)}</div></div>
+ <div className="audit">
+ <h2>Danh sách lớp học ({rooms.length})</h2>
+ <div className="audit-tools">
+ <label><Search size={17}/><input type="search" aria-label="Tìm lớp" placeholder="Tên lớp, môn học, giáo viên…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+ <SemesterFilter value={semester} change={setSemester}/>
+ <select aria-label="Cấp học" value={level} onChange={e=>{setLevel(e.target.value);setGrade("")}}>
+ <option value="">Tất cả cấp học</option>{levels.map(l=><option key={l.name}>{l.name}</option>)}<option>Chưa phân khối</option></select>
+ <select aria-label="Khối lớp" value={grade} disabled={level==="Chưa phân khối"} onChange={e=>setGrade(e.target.value)}>
+ <option value="">Tất cả khối</option>{levels.filter(l=>!level||l.name===level).flatMap(l=>l.grades).map(g=><option key={g} value={g}>Khối {g}</option>)}</select>
+ </div>
+ <div className="audit-scroll"><table aria-label="Danh sách lớp học"><thead><tr>{["STT","Lớp học","Cấp học","Khối","Môn học","Giáo viên","Sĩ số"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+ <tbody>{rooms.map((c,i)=><tr key={c.id}><td>{i+1}</td><td>{c.name}<small>{c.semester_label||"Chưa xếp học kỳ"}</small></td><td><span className="audit-event">{c.school_level}</span></td><td>{c.grade??"—"}</td><td>{subjectsFor(data,c).join(", ")}</td><td>{name(c.teacher)}</td><td>{data["class-enrollments"].filter(e=>e.class_room===c.id&&e.status==="active").length}</td></tr>)}</tbody></table></div>
+ {!rooms.length&&<div className="audit-empty">Chưa có lớp học phù hợp.</div>}
+ </div></>
 }

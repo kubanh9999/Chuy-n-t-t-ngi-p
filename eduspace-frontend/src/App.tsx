@@ -1,5 +1,6 @@
+import Reset from './pages/Reset';
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useOutletContext } from 'react-router-dom';
 import { useAuthStore, type RoleName } from './store/authStore';
 
 import LandingPage from './pages/LandingPage';
@@ -20,6 +21,7 @@ function RoleGuard({
   allowedRoles: RoleName[];
 }) {
   const user = useAuthStore((state) => state.user);
+  const dashboard = useOutletContext();
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -34,7 +36,7 @@ function RoleGuard({
     );
   }
 
-  return <Outlet />;
+  return <Outlet context={dashboard} />;
 }
 
 // Chuyển người dùng đến Dashboard theo Role
@@ -53,8 +55,6 @@ function DashboardRedirect() {
   );
 }
 
-import { Outlet } from 'react-router-dom';
-
 export default function App() {
   return (
     <BrowserRouter>
@@ -62,6 +62,7 @@ export default function App() {
         {/* Trang công khai */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<About />} />
+        <Route path="/forgot-password" element={<Reset />} />
         <Route path="/login" element={<Login />} />
 
         {/* Dashboard */}

@@ -1,3 +1,4 @@
+import { authenticate } from '../store/authStore';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
@@ -58,160 +59,100 @@ interface ChatMessage {
 
 const SOCRATIC_SCENARIOS: Scenario[] = [
   {
-    subject: 'Lập trình & Giải thuật',
-    source: 'Slide_DeQuy_UIT.pdf (Trang 12)',
-    studentQuestion:
-      'Hàm đệ quy tính giai thừa của em bị lỗi tràn bộ nhớ (Stack Overflow), AI sửa giúp em với!',
+    subject: 'Tiểu học · Toán lớp 3',
+    source: 'Bài mẫu · Phép chia đều',
+    studentQuestion: 'Có 24 chiếc bánh chia đều cho 4 bạn. Mỗi bạn được mấy chiếc?',
     steps: [
       {
-        aiMessage:
-          'Lỗi <strong>Stack Overflow</strong> xảy ra khi hàm gọi lại chính nó vô hạn lần mà không dừng lại được. Theo <em>Slide Đệ quy (tr.12)</em>, một hàm đệ quy hợp lệ luôn cần có 2 thành phần chính.',
-        hint: 'Theo bạn, thành phần nào giúp hàm đệ quy biết lúc nào cần dừng lại thay vì gọi tiếp?',
+        aiMessage: 'Em thử tưởng tượng có 4 chiếc đĩa. Mỗi lượt, em đặt một chiếc bánh lên từng đĩa.',
+        hint: 'Sau một lượt, em đã dùng bao nhiêu chiếc bánh?',
         options: [
-          {
-            label: 'Điều kiện dừng (Base Case), ví dụ n == 0 hoặc n == 1',
-            nextStep: 1,
-          },
-          {
-            label: 'Vòng lặp for bên trong hàm đệ quy',
-            nextStep: 1,
-            correction:
-              'Thực ra đệ quy thay thế cho vòng lặp nhờ lời gọi chính nó, điều giúp hàm dừng lại chính là <strong>Điều kiện dừng (Base Case)</strong>!',
-          },
+          {label: '4 chiếc', nextStep: 1},
+          {label: '1 chiếc', nextStep: 1, correction: 'Mỗi đĩa có một chiếc, cả 4 đĩa dùng 4 chiếc nhé.'},
         ],
       },
       {
-        aiMessage:
-          'Chính xác! Khi <code>n == 0</code> hoặc <code>n == 1</code>, hàm trả về <code>1</code> để kết thúc chuỗi gọi. Tiếp theo, ở mỗi bước gọi đệ quy <code>fact(n)</code>, tham số truyền vào lần gọi kế tiếp phải thay đổi như thế nào để tiến dần về điều kiện dừng?',
-        hint: 'Nếu ban đầu n = 5, lời gọi tiếp theo nên là fact(n + 1) hay fact(n - 1)?',
+        aiMessage: 'Mỗi lượt dùng 4 chiếc. Ta cần tìm số lượt để chia hết 24 chiếc bánh.',
+        hint: '4 nhân mấy bằng 24?',
         options: [
-          {
-            label: 'Gọi fact(n - 1) để giá trị giảm dần về 1',
-            nextStep: 2,
-          },
-          {
-            label: 'Gọi fact(n + 1) để tính tăng dần',
-            nextStep: 2,
-            correction:
-              'Nếu gọi fact(n + 1), n sẽ tăng mãi (5 → 6 → 7...) và không bao giờ chạm tới 1. Ta cần gọi <strong>fact(n - 1)</strong> để tiến dần về Base Case!',
-          },
+          {label: '5 lượt', nextStep: 2, correction: '5 lượt mới dùng 20 chiếc. Còn 4 chiếc, vừa đủ thêm một lượt.'},
+          {label: '6 lượt', nextStep: 2},
         ],
       },
-      {
-        aiMessage:
-          'Tuyệt vời! Bạn đã tự tìm ra nguyên nhân gốc rễ rồi đấy: chỉ cần bổ sung <code>if (n <= 1) return 1;</code> ở đầu hàm và trả về <code>n * fact(n - 1)</code>. Bạn đã nắm chắc nguyên lý hoạt động của Call Stack chưa?',
-        hint: 'Hoàn thành bước tư duy! Bạn có thể thử thêm các môn học khác ở cột bên trái.',
-        options: [],
-      },
+      {aiMessage: 'Vậy 24 ÷ 4 = 6. Mỗi bạn nhận được 6 chiếc bánh.', hint: 'Em thử kiểm tra bằng phép nhân 6 × 4 nhé.', options: []},
     ],
   },
   {
-    subject: 'Cơ sở Dữ liệu',
-    source: 'GiaoTrinh_SQL_Ch3.pdf (Trang 45)',
-    studentQuestion:
-      'Khi nào em nên dùng LEFT JOIN thay vì INNER JOIN trong câu truy vấn thống kê sinh viên?',
+    subject: 'THCS · Vật lí lớp 7',
+    source: 'Bài mẫu · Khoa học tự nhiên, tốc độ',
+    studentQuestion: 'Em đạp xe 12 km trong 40 phút. Tốc độ trung bình là bao nhiêu km/h?',
     steps: [
       {
-        aiMessage:
-          'Một câu hỏi rất thực tế! Giả sử ta có bảng <strong>SINHVIEN</strong> (bên trái) và bảng <strong>DANGKY_MONHOC</strong> (bên phải).',
-        hint: 'Nếu có một tân sinh viên mới nhập học và chưa đăng ký môn nào, INNER JOIN có hiển thị bạn sinh viên này không?',
+        aiMessage: 'Đơn vị km/h cho biết quãng đường đi được trong một giờ.',
+        hint: '40 phút bằng bao nhiêu giờ?',
         options: [
-          {
-            label: 'Không, INNER JOIN chỉ lấy những sinh viên có dữ liệu khớp ở cả 2 bảng',
-            nextStep: 1,
-          },
-          {
-            label: 'Có, INNER JOIN lấy tất cả sinh viên',
-            nextStep: 1,
-            correction:
-              'Thực tế <strong>INNER JOIN</strong> chỉ trả về phần giao nhau (sinh viên đã có bản ghi đăng ký môn), nên tân sinh viên chưa đăng ký sẽ bị ẩn mất!',
-          },
+          {label:'0,4 giờ',nextStep:1,correction:'Một giờ có 60 phút nên ta lấy 40 chia cho 60.'},
+          {label:'2/3 giờ',nextStep:1},
         ],
       },
       {
-        aiMessage:
-          "Chuẩn xác! Vậy nếu giảng viên yêu cầu: <em>'Liệt kê TẤT CẢ sinh viên của khoa kèm số môn đã đăng ký (kể cả người chưa đăng ký môn nào)'</em>, thì phép kết nào ở Chương 3 sẽ giữ lại toàn bộ bản ghi của bảng bên trái?",
-        hint: 'Hãy chọn phép kết phù hợp với yêu cầu trên:',
+        aiMessage: 'Xe đi 12 km trong 2/3 giờ. Tốc độ trung bình bằng quãng đường chia cho thời gian.',
+        hint: 'Em chọn phép tính nào?',
         options: [
-          {
-            label: 'Dùng LEFT JOIN từ SINHVIEN sang DANGKY_MONHOC',
-            nextStep: 2,
-          },
+          {label:'12 ÷ (2/3)',nextStep:2},
+          {label:'12 × (2/3)',nextStep:2,correction:'Muốn tính tốc độ, em cần chia cho thời gian.'},
         ],
       },
-      {
-        aiMessage:
-          'Xuất sắc! <strong>LEFT JOIN</strong> sẽ giữ lại toàn bộ sinh viên từ bảng trái, và các cột của bảng phải sẽ mang giá trị <code>NULL</code> nếu sinh viên đó chưa đăng ký môn nào. Bạn đã phân biệt rất rõ bản chất hai phép kết này!',
-        hint: 'Hoàn thành bước tư duy! Bạn có thể thử thêm tình huống khác.',
-        options: [],
-      },
+      {aiMessage:'12 ÷ (2/3) = 12 × 3/2 = 18 km/h.',hint:'Kiểm tra lại bằng cách lấy tốc độ nhân thời gian.',options:[]},
     ],
   },
   {
-    subject: 'Kinh tế Vi mô',
-    source: 'BaiGiang_CungCau.docx (Mục 2.3)',
-    studentQuestion:
-      'Giá cà phê tăng mạnh thì đường cầu cà phê có dịch chuyển sang trái không ạ?',
+    subject: 'THPT · Toán lớp 10',
+    source: 'Bài mẫu · Hàm số bậc hai',
+    studentQuestion: 'Làm sao tìm giá trị nhỏ nhất của y = x² − 6x + 11?',
     steps: [
       {
-        aiMessage:
-          "Đây là điểm rất hay nhầm lẫn trong Kinh tế Vi mô! Trong mục 2.3 của bài giảng, chúng ta phân biệt rõ giữa <strong>'sự di chuyển dọc theo đường cầu'</strong> và <strong>'sự dịch chuyển toàn bộ đường cầu'</strong>.",
-        hint: "Theo bạn, yếu tố 'Giá của chính hàng hóa đó' (giá cà phê) làm thay đổi Lượng cầu (di chuyển dọc) hay làm dịch chuyển cả đường cầu?",
-        options: [
-          {
-            label: 'Làm thay đổi Lượng cầu (di chuyển dọc theo đường cầu hiện tại)',
-            nextStep: 1,
-          },
-          {
-            label: 'Làm dịch chuyển cả đường cầu sang trái',
-            nextStep: 1,
-            correction:
-              'Khi <strong>giá của chính hàng hóa</strong> thay đổi, đường cầu giữ nguyên vị trí, chỉ có điểm tiêu dùng <strong>di chuyển dọc theo đường cầu</strong> (giá tăng → lượng cầu giảm)!',
-          },
+        aiMessage:'Ta có thể đưa biểu thức về dạng một bình phương cộng với hằng số.',
+        hint:'Cần cộng bao nhiêu vào x² − 6x để có (x − 3)²?',
+        options:[
+          {label:'Cộng 9',nextStep:1},
+          {label:'Cộng 3',nextStep:1,correction:'Khai triển (x − 3)² cho ta x² − 6x + 9.'},
         ],
       },
       {
-        aiMessage:
-          'Rất tốt! Vậy ngược lại, yếu tố nào dưới đây mới thực sự làm <strong>cả đường cầu cà phê dịch chuyển</strong> (ngay cả khi giá cà phê không đổi)?',
-        hint: 'Chọn nhân tố ngoại sinh tác động đến cầu:',
-        options: [
-          {
-            label: 'Thu nhập người tiêu dùng tăng hoặc giá trà (hàng thay thế) thay đổi',
-            nextStep: 2,
-          },
+        aiMessage:'Ta có y = (x − 3)² + 2. Bình phương một số thực luôn không âm.',
+        hint:'Khi nào (x − 3)² bằng 0?',
+        options:[
+          {label:'Khi x = −3',nextStep:2,correction:'Điều kiện x − 3 = 0 cho x = 3.'},
+          {label:'Khi x = 3',nextStep:2},
         ],
       },
-      {
-        aiMessage:
-          'Chính xác hoàn toàn! Giá chính hàng hóa gây ra sự <em>di chuyển dọc</em>, còn các yếu tố như thu nhập, thị hiếu, giá hàng liên quan mới gây ra sự <em>dịch chuyển đường cầu</em>. Bạn nắm bài rất vững!',
-        hint: 'Hoàn thành bước tư duy!',
-        options: [],
-      },
+      {aiMessage:'Giá trị nhỏ nhất là 2, đạt tại x = 3.',hint:'Em thử xác định tọa độ đỉnh của parabol này.',options:[]},
     ],
   },
 ];
 
 const DEMO_ACCOUNTS: Record<RoleKey, { email: string; label: string; shortName: string; desc: string }> = {
   admin: {
-    email: 'admin.citd@eduspace.uit.edu.vn',
+    email: 'admin@eduspace.edu.vn',
     label: 'Quản trị viên (Admin)',
     shortName: 'Admin',
     desc: 'Quản trị hệ thống',
   },
   teacher: {
-    email: 'giangvien.uit@eduspace.uit.edu.vn',
-    label: 'Giảng viên (Teacher)',
-    shortName: 'Giảng viên',
+    email: 'gv.minh@eduspace.edu.vn',
+    label: 'Giáo viên (Teacher)',
+    shortName: 'Giáo viên',
     desc: 'Quản lý lớp & RAG',
   },
   student: {
-    email: 'student.demo@eduspace.uit.edu.vn',
-    label: 'Học viên (Student)',
-    shortName: 'Học viên',
+    email: 'hs.an@eduspace.edu.vn',
+    label: 'Học sinh (Student)',
+    shortName: 'Học sinh',
     desc: 'Học cùng AI Socratic',
   },
   parent: {
-    email: 'phuhuynh.demo@eduspace.uit.edu.vn',
+    email: 'ph.an@eduspace.edu.vn',
     label: 'Phụ huynh (Parent)',
     shortName: 'Phụ huynh',
     desc: 'Theo dõi tiến độ con',
@@ -221,8 +162,8 @@ const DEMO_ACCOUNTS: Record<RoleKey, { email: string; label: string; shortName: 
 const ROLE_TABS: { key: RoleFilter; label: string }[] = [
   { key: 'all', label: 'Tất cả 4 vai trò' },
   { key: 'admin', label: 'Quản trị viên (Admin)' },
-  { key: 'teacher', label: 'Giảng viên (Teacher)' },
-  { key: 'student', label: 'Học viên (Student)' },
+  { key: 'teacher', label: 'Giáo viên (Teacher)' },
+  { key: 'student', label: 'Học sinh (Student)' },
   { key: 'parent', label: 'Phụ huynh (Parent)' },
 ];
 
@@ -319,12 +260,12 @@ export default function LandingPage() {
     setLoginPassword('EduSpace@2026');
   };
 
-  const handleDemoLogin = (e: FormEvent) => {
+  const handleDemoLogin = async (e: FormEvent) => {
     e.preventDefault();
-    const info = DEMO_ACCOUNTS[selectedDemoRole];
-    setLoginFeedback(
-      `Xác thực thành công với quyền ${info.label}! Đang chuẩn bị không gian làm việc EduSpace...`
-    );
+    try {
+      await authenticate(loginEmail, loginPassword, false);
+      window.location.assign('/dashboard');
+    } catch (error) { setLoginFeedback((error as Error).message); }
   };
 
   const currentScenario = SOCRATIC_SCENARIOS[currentScenarioIdx];
@@ -346,7 +287,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      <Header onOpenLogin={openLoginModal} />
+      <Header />
 
       {/* ==================== 2. HERO SECTION ==================== */}
       <section id="tong-quan" className="bg-hero-pattern pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-slate-100">
@@ -391,7 +332,7 @@ export default function LandingPage() {
               <div className="pt-4 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0 border-t border-slate-200/80">
                 <div>
                   <div className="font-display text-xl sm:text-2xl font-extrabold text-navy">100%</div>
-                  <div className="text-xs text-slate-500 mt-0.5">Bám sát giáo trình RAG</div>
+                  <div className="text-xs text-slate-500 mt-0.5">Bám sát học liệu RAG</div>
                 </div>
                 <div>
                   <div className="font-display text-xl sm:text-2xl font-extrabold text-sky-600">4 Vai trò</div>
@@ -471,7 +412,7 @@ export default function LandingPage() {
                           <strong>2 cây con</strong>, ta cần chọn một nút thay thế để vẫn giữ nguyên tính chất của cây BST.
                         </p>
                         <div className="p-3 rounded-xl bg-brand-surface/80 border border-sky-200/70 text-navy font-medium text-[13px]">
-                          💡 <strong>Câu hỏi gợi mở:</strong> Theo giáo trình trang 18, phần tử nào ở{' '}
+                          💡 <strong>Câu hỏi gợi mở:</strong> Theo học liệu trang 18, phần tử nào ở{' '}
                           <em>cây con bên phải</em> sẽ lớn hơn mọi nút bên trái nhưng nhỏ hơn các nút còn lại bên phải?
                         </div>
                       </div>
@@ -505,7 +446,7 @@ export default function LandingPage() {
               Trợ lý AI Socratic hoạt động như thế nào?
             </h2>
             <p className="text-slate-600 text-base sm:text-lg">
-              Thay vì đưa đáp án có sẵn khiến học viên ỷ lại, AI của EduSpace truy xuất giáo trình chính thống (RAG) và đặt câu hỏi dẫn dắt từng bước. Hãy chọn một tình huống bên dưới để trải nghiệm!
+              Thay vì đưa đáp án có sẵn khiến học sinh ỷ lại, AI của EduSpace truy xuất học liệu chính thống (RAG) và đặt câu hỏi dẫn dắt từng bước. Hãy chọn một tình huống bên dưới để trải nghiệm!
             </p>
           </div>
 
@@ -513,7 +454,7 @@ export default function LandingPage() {
             <div className="lg:col-span-5 flex flex-col justify-between bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-card space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display font-bold text-lg text-navy">1. Chọn câu hỏi học viên</h3>
+                  <h3 className="font-display font-bold text-lg text-navy">1. Chọn câu hỏi học sinh</h3>
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
                     3 môn học mẫu
                   </span>
@@ -557,7 +498,7 @@ export default function LandingPage() {
                 </div>
                 <div className="text-xs text-slate-600 leading-relaxed">
                   <strong className="text-navy block text-sm mb-0.5">Công nghệ RAG Tri thức Đóng</strong>
-                  AI chỉ trích xuất kiến thức từ kho tài liệu do Giảng viên tải lên lớp học, đính kèm số trang trích dẫn và tuyệt đối không bịa đặt thông tin.
+                  AI chỉ trích xuất kiến thức từ kho tài liệu do Giáo viên tải lên lớp học, đính kèm số trang trích dẫn và tuyệt đối không bịa đặt thông tin.
                 </div>
               </div>
             </div>
@@ -704,7 +645,7 @@ export default function LandingPage() {
                   Tri thức chuẩn xác với RAG
                 </h3>
                 <p className="text-slate-600 text-sm leading-relaxed">
-                  Trích xuất thông tin trực tiếp từ giáo trình, slide bài giảng của giảng viên (Retrieval-Augmented Generation), hạn chế ảo giác AI.
+                  Trích xuất thông tin trực tiếp từ học liệu, slide bài giảng của giáo viên (Retrieval-Augmented Generation), hạn chế ảo giác AI.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-slate-100 flex items-center text-xs font-bold text-navy">
@@ -835,9 +776,9 @@ export default function LandingPage() {
                     TEACHER
                   </span>
                 </div>
-                <h3 className="font-display text-xl font-bold text-navy mb-2">Giảng viên</h3>
+                <h3 className="font-display text-xl font-bold text-navy mb-2">Giáo viên</h3>
                 <p className="text-slate-600 text-sm mb-5 leading-relaxed">
-                  Làm chủ không gian giảng dạy số, huấn luyện AI theo giáo trình riêng và đánh giá chính xác.
+                  Làm chủ không gian giảng dạy số, huấn luyện AI theo học liệu riêng và đánh giá chính xác.
                 </p>
                 <ul className="space-y-3 text-sm text-slate-700">
                   <li className="flex items-start gap-2.5">
@@ -846,11 +787,11 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                    <span>Tải lên giáo trình PDF/Docx để nạp tri thức cho AI (RAG)</span>
+                    <span>Tải lên học liệu PDF/Docx để nạp tri thức cho AI (RAG)</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                    <span>Xem báo cáo phân tích năng lực &amp; điểm yếu từng học viên</span>
+                    <span>Xem báo cáo phân tích năng lực &amp; điểm yếu từng học sinh</span>
                   </li>
                 </ul>
               </div>
@@ -858,7 +799,7 @@ export default function LandingPage() {
                 onClick={() => openLoginModal('teacher')}
                 className="mt-7 w-full py-3 px-4 rounded-xl bg-brand-surface hover:bg-sky-600 text-brand hover:text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Dùng thử vai trò Giảng viên</span>
+                <span>Dùng thử vai trò Giáo viên</span>
                 <ArrowUpRight className="w-4 h-4" />
               </button>
             </div>
@@ -876,7 +817,7 @@ export default function LandingPage() {
                     STUDENT
                   </span> */}
                 </div>
-                <h3 className="font-display text-xl font-bold text-navy mb-2">Học viên</h3>
+                <h3 className="font-display text-xl font-bold text-navy mb-2">Học sinh</h3>
                 <p className="text-slate-600 text-sm mb-5 leading-relaxed">
                   Học tập chủ động mọi lúc mọi nơi với người bạn đồng hành AI thông minh, bám sát môn học.
                 </p>
@@ -899,7 +840,7 @@ export default function LandingPage() {
                 onClick={() => openLoginModal('student')}
                 className="mt-7 w-full py-3 px-4 rounded-xl bg-brand hover:bg-sky-700 hover:text-white text-black font-bold text-sm shadow-glow transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Dùng thử vai trò Học viên</span>
+                <span>Dùng thử vai trò Học sinh</span>
                 <ArrowUpRight className="w-4 h-4" />
               </button>
             </div>
@@ -925,7 +866,7 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                    <span>Xem kết quả học tập, nhận xét định kỳ từ giảng viên</span>
+                    <span>Xem kết quả học tập, nhận xét định kỳ từ giáo viên</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />

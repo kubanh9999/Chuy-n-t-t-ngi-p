@@ -1,7 +1,12 @@
+import { authenticate } from '../store/authStore';
 import Header from '../pages/Header';
 import Footer from '../pages/Footer';
 import { useState } from "react";
 import {
+  BookOpen,
+  ClipboardList,
+  MessagesSquare,
+  TrendingUp,
   Mail,
   Lock,
   Eye,
@@ -28,39 +33,8 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/token/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            username,
-            password,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.detail || "Tên đăng nhập hoặc mật khẩu không đúng."
-        );
-      }
-
-      if (remember) {
-        localStorage.setItem("access", data.access);
-        localStorage.setItem("refresh", data.refresh);
-      } else {
-        sessionStorage.setItem("access", data.access);
-        sessionStorage.setItem("refresh", data.refresh);
-      }
-
-      // Sau khi đăng nhập thành công:
-      // Cần gọi API lấy thông tin user và role
-      window.location.href = "/dashboard";
+      await authenticate(username, password, remember);
+      window.location.assign(new URLSearchParams(location.search).get("next")==="chat" ? "/dashboard/student?tab=chat" : "/dashboard");
 
     } catch (err) {
       setError(
@@ -74,48 +48,18 @@ export default function Login() {
   };
 
   const features = [
-    { icon: "🤖", title: "Trợ lý AI", desc: "học tập" },
-    { icon: "📊", title: "Quản lý", desc: "hiệu quả" },
-    { icon: "🎓", title: "Học tập", desc: "linh hoạt" },
-    { icon: "🚀", title: "Phát triển", desc: "toàn diện" },
+    { icon: MessagesSquare, title: "Hỏi đáp", desc: "với gia sư" },
+    { icon: ClipboardList, title: "Quản lý", desc: "bài tập" },
+    { icon: BookOpen, title: "Học liệu", desc: "theo lớp" },
+    { icon: TrendingUp, title: "Theo dõi", desc: "tiến độ" },
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-100">
 
       {/* Header */}
-      {/* <header className="h-20 bg-white/90 backdrop-blur border-b border-sky-100">
-        <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
 
-          <a href="/" className="flex items-center">
-            <img
-              src={logoImg}
-              alt="EduSpace"
-              className="h-14 w-auto object-contain"
-            />
-          </a>
-
-          <nav className="hidden md:flex gap-9 text-sm font-semibold text-slate-600">
-            <a href="/about" className="hover:text-sky-600">
-              Giới thiệu
-            </a>
-            <a href="/#tinh-nang" className="hover:text-sky-600">
-              Tính năng AI
-            </a>
-            <a href="/#he-sinh-thai" className="hover:text-sky-600">
-              Hệ sinh thái
-            </a>
-          </nav>
-
-          <a
-            href="/"
-            className="px-5 py-2.5 rounded-xl bg-sky-50 text-sky-700 font-bold text-sm border border-sky-200 hover:bg-sky-100"
-          >
-            Trang chủ
-          </a>
-        </div>
-      </header> */}
-  <Header onOpenLogin={() => {}} />
+  <Header />
       {/* Main */}
       <main className="max-w-7xl mx-auto px-6 py-12 lg:py-16 grid lg:grid-cols-2 gap-12 items-center">
 
@@ -138,30 +82,24 @@ export default function Login() {
 
           <div className="w-36 h-1.5 bg-amber-400 rounded-full mt-6 mb-9" />
 
-          <div className="grid grid-cols-4 gap-3">
-            {features.map((item) => (
-              <div
-                key={item.title}
-                className="bg-white/80 rounded-2xl p-4 text-center shadow-sm border border-sky-100"
-              >
-                <div className="text-3xl mb-3">{item.icon}</div>
-                <p className="font-bold text-slate-800 text-sm">
-                  {item.title}
-                </p>
-                <p className="text-slate-500 text-sm">{item.desc}</p>
-              </div>
+          <ul className="grid grid-cols-4 divide-x divide-slate-200 py-2">
+            {features.map(({ icon: Icon, title, desc }) => (
+              <li key={title} className="text-center text-sm">
+                <Icon aria-hidden="true" size={26} strokeWidth={1.7} className="mx-auto mb-3 text-blue-700" />
+                <p className="font-semibold text-slate-800">{title}</p>
+                <p className="text-slate-600">{desc}</p>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="mt-12 rounded-3xl bg-gradient-to-br from-sky-100 to-blue-200 p-8">
-            <div className="text-7xl mb-4">🤖 📚 🌎</div>
-            <h3 className="text-xl font-bold text-blue-900">
-              Cùng EduSpace khám phá tri thức
-            </h3>
-            <p className="text-blue-800 mt-2">
-              Kết nối giáo viên, học sinh và phụ huynh
-              trong một hệ sinh thái học tập thông minh.
-            </p>
+          <div className="mt-10 flex items-start gap-4 border-t border-slate-200 pt-6">
+            <Users aria-hidden="true" size={24} strokeWidth={1.7} className="mt-0.5 shrink-0 text-blue-700" />
+            <div>
+              <h3 className="font-semibold text-slate-900">Kết nối gia đình và nhà trường</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Giáo viên giao bài, học sinh nộp bài và phụ huynh theo dõi kết quả từng môn ngay trên EduSpace.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -171,11 +109,11 @@ export default function Login() {
           <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/70 border border-sky-100 p-7 sm:p-10">
 
             <div className="text-center mb-8">
-              <img
+              <a href="/" aria-label="EduSpace – Về trang chủ"><img
                 src={logoImg}
                 alt="EduSpace"
                 className="h-20 mx-auto object-contain mb-4"
-              />
+              /></a>
 
               <h2 className="text-3xl font-extrabold text-slate-900">
                 Đăng nhập EduSpace
@@ -215,17 +153,17 @@ export default function Login() {
               {/* Username */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Tên đăng nhập hoặc Email
+                  Email
                 </label>
 
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
 
                   <input
-                    type="text"
+                    type="email"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Nhập tên đăng nhập hoặc email"
+                    placeholder="Nhập email"
                     required
                     className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition"
                   />
@@ -296,7 +234,7 @@ export default function Login() {
 
             </form>
 
-            <div className="mt-7 pt-6 border-t border-slate-100">
+            <div id="support" className="mt-7 pt-6 border-t border-slate-100">
               <div className="rounded-xl bg-sky-50 p-4">
                 <p className="font-bold text-blue-800">
                   Cần hỗ trợ?
@@ -310,12 +248,12 @@ export default function Login() {
           </div>
 
           <p className="text-center text-sm text-slate-500 mt-6">
-            
+
           </p>
 
         </section>
       </main>
-        <Footer onOpenLogin={() => {}} />
+        <Footer onOpenLogin={() => window.scrollTo(0,0)} />
     </div>
   );
 }

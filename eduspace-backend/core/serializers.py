@@ -31,7 +31,45 @@ class AuditLogSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class PeriodSerializer(serializers.Serializer):
+    attendance = serializers.SerializerMethodField()
+    attendance_notes = serializers.SerializerMethodField()
+
+    def get_attendance_notes(self, lesson):
+        request = self.context.get("request")
+        if request and request.user.pk == lesson.teacher_id:
+            return lesson.attendance_notes
+        return None
+
+    def get_attendance(self, lesson):
+        request = self.context.get("request")
+        if request and request.user.pk == lesson.teacher_id:
+            return lesson.attendance
+        return None
+
+    start_time = serializers.TimeField(format="%H:%M", allow_null=True)
+    end_time = serializers.TimeField(format="%H:%M", allow_null=True)
+    id = serializers.UUIDField()
+    day = serializers.DateField()
+    period = serializers.IntegerField()
+    subject = serializers.CharField()
+    location = serializers.CharField()
+
+
 class ClassroomSerializer(serializers.ModelSerializer):
+    periods = PeriodSerializer(many=True, read_only=True)
+    school_level = serializers.ReadOnlyField()
+    semester_label = serializers.StringRelatedField(source="semester")
+    start_year = serializers.IntegerField(source="semester.start_year", default=None, read_only=True)
+    term = serializers.IntegerField(source="semester.term", default=None, read_only=True)
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if not request or request.user.role.name.upper() not in ("ADMIN", "TEACHER"):
+            fields.pop("join_code", None)
+        return fields
+
     class Meta:
         model = Classroom
         fields = "__all__"
@@ -62,6 +100,13 @@ class AssignmentSerializer(serializers.ModelSerializer):
 
 
 class QuestionSerializer(serializers.ModelSerializer):
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if not request or request.user.role.name.upper() not in ("ADMIN", "TEACHER"):
+            fields.pop("correct_answer", None)
+        return fields
+
     class Meta:
         model = Question
         fields = "__all__"

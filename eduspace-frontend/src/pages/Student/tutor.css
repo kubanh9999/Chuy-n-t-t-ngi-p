@@ -1,0 +1,35 @@
+.desk main:has(.tutor){min-width:0;padding-block:24px}
+.desk main:has(.tutor) header{margin-bottom:16px}
+.tutor{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:max(520px,calc(100dvh - 140px));border:1px solid #dae5f1;border-radius:20px;overflow:hidden;background:white;box-shadow:0 8px 25px #183c6909}
+.tutor-top,.tutor-line,.tutor-avatar,.tutor-bottom button,.tutor-line summary{display:flex;align-items:center;gap:10px}
+.tutor-top{padding:16px 22px;border-bottom:1px solid #dde7f1;flex-wrap:wrap}
+.desk .tutor-top select{margin-left:auto;flex:0 1 270px;font-size:14px}
+.tutor-avatar{flex:none;justify-content:center;width:34px;height:34px;background:#e2eeff;color:#175eb9;border-radius:50%}
+.tutor-top .tutor-avatar{background:#135bcc;color:white;width:42px;height:42px;border-radius:14px}
+.tutor-feed{overflow:auto;background:#f6f9fe;padding:16px clamp(12px,3vw,32px);overscroll-behavior:contain}
+.tutor-welcome{text-align:center;margin:12vh auto;color:#426188}
+.tutor-welcome svg{margin:0 auto 12px;color:#2569c4}
+.tutor-day{text-align:center;color:#688197;font-size:12px}
+.tutor-line{margin:16px 0;align-items:flex-start}
+.tutor-line>div{max-width:78%;min-width:0}
+.tutor-line p{white-space:pre-wrap;padding:11px 16px;background:white;border:1px solid #dee8f3;border-radius:4px 16px 16px 16px;font-size:15px}
+.tutor-line.mine{flex-direction:row-reverse}
+.mine .tutor-avatar{background:#dce5f2;color:#375373}
+.tutor-line.mine p{background:#165fcd;color:white;border-color:transparent;border-radius:16px 4px 16px 16px}
+.tutor-line.mine small{text-align:right}
+.desk .tutor small{font-size:12px}
+.tutor-line small{margin-bottom:4px}
+.tutor-line summary{font-size:12px;margin-top:6px;gap:5px}
+.tutor-bottom{padding:12px 20px;border-top:1px solid #dde7f1}
+.desk .tutor-bottom form{margin:6px 0;flex-wrap:nowrap;border:1px solid #cddced;padding:6px;border-radius:15px;gap:4px}
+.tutor-bottom form:focus-within{box-shadow:0 0 0 2px #80b7fa}
+.desk .tutor-bottom textarea{resize:none;border:none;outline:none;font-size:15px;padding:6px 10px}
+.tutor-bottom button:disabled{background:#809cbc;cursor:default}
+@media(max-width:760px){
+ .tutor{height:max(490px,74dvh)}
+ .tutor-top,.tutor-bottom{padding:10px 12px}
+ .desk .tutor-top select{flex-basis:100%;padding:6px}
+ .tutor-line>div{max-width:85%}
+ .tutor-line{gap:6px}
+ .desk .tutor-bottom button{padding:10px;gap:4px}
+}

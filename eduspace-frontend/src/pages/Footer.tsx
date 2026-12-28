@@ -8,8 +8,8 @@ interface FooterProps {
 
 const QUICK_ROLES: { key: RoleKey; label: string; highlight?: boolean }[] = [
   { key: 'admin', label: 'Quản trị viên (Admin)' },
-  { key: 'teacher', label: 'Giảng viên (Teacher)' },
-  { key: 'student', label: 'Học viên (Student)', highlight: true },
+  { key: 'teacher', label: 'Giáo viên (Teacher)' },
+  { key: 'student', label: 'Học sinh (Student)', highlight: true },
   { key: 'parent', label: 'Phụ huynh (Parent)' },
 ];
 
@@ -20,7 +20,7 @@ export default function Footer({ onOpenLogin }: FooterProps) {
         <div className="grid md:grid-cols-12 gap-10 pb-12 border-b border-slate-800">
           {/* Cột thương hiệu */}
           <div className="md:col-span-5 space-y-4">
-            <a href="#" className="inline-flex items-center gap-3">
+            <a href="/" className="inline-flex items-center gap-3">
               <div className="bg-white px-auto py-2 rounded-xl">
                 <img
                   src={logoImg}

@@ -1,0 +1,256 @@
+.desk {
+  min-height: 100vh;
+  background: #f3f7fc;
+  color: #163250;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.desk aside {
+  background: #102e52;
+  color: white;
+  padding: 32px 22px;
+}
+.desk aside small {
+  color: #b9d5ee;
+}
+.desk nav {
+  display: grid;
+  gap: 6px;
+}
+.desk button,
+.desk summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.desk button {
+  border-radius: 12px;
+  padding: 9px 15px;
+  background: #1565cc;
+  color: white;
+}
+.desk button:hover {
+  background: #114eaa;
+}
+.desk nav button {
+  text-align: left;
+  background: transparent;
+}
+.desk nav button:hover,
+.desk nav [aria-current="true"] {
+  background: #255488;
+}
+.desk main {
+  width: min(100%, 1020px);
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 52px);
+}
+.desk header {
+  margin-bottom: 26px;
+}
+.desk h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.desk h2 {
+  font-weight: 700;
+  font-size: 19px;
+  margin: 4px 0 12px;
+}
+.desk section {
+  background: white;
+  border: 1px solid #deebf5;
+  border-radius: 18px;
+  padding: 22px;
+  margin: 16px 0;
+  box-shadow: 0 5px 14px #1c426208;
+}
+.desk small {
+  display: block;
+  color: #516d87;
+  font-weight: 500;
+}
+.desk summary,
+.desk a,
+.desk strong {
+  color: #1061bd;
+}
+.desk form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+.desk input:not([type="radio"], [type="checkbox"]),
+.desk select,
+.desk textarea {
+  background: white;
+  border: 1px solid #bbcee1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 190px;
+}
+.desk textarea {
+  width: 100%;
+  flex-basis: 100%;
+}
+.desk fieldset {
+  min-width: 0;
+}
+.desk progress {
+  width: 100%;
+  accent-color: #0d9488;
+}
+.desk .notice,
+.desk .problem {
+  position: sticky;
+  top: 8px;
+  background: #d8f7ec;
+  color: #03674e;
+  padding: 12px;
+  border-radius: 12px;
+}
+.desk .problem {
+  background: #ffe5e1;
+  color: #982e23;
+}
+.desk button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (max-width: 760px) {
+  .desk {
+    display: block;
+  }
+  .desk aside {
+    padding: 18px;
+  }
+  .desk nav {
+    display: flex;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .desk section {
+    padding: 16px;
+  }
+  .desk aside > div {
+    margin: 10px 0;
+  }
+}
+
+.desk aside .desk-home { color: inherit; }
+.desk aside .desk-home:hover { text-decoration: underline; }
+@media (min-width: 761px) {
+  .desk > aside {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .desk > main:not(:has(.messenger, .tutor)) {
+    padding-top: 0;
+  }
+  .desk > main:not(:has(.messenger, .tutor)) > header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f3f7fc;
+    padding: clamp(12px, 3vh, 32px) 0 12px;
+    margin: 0 0 12px;
+    box-shadow: 0 1px #deebf5;
+  }
+  .desk.admin-shell > main > .admin-bar {
+    position: sticky;
+    top: 0;
+    z-index: 11;
+  }
+  .desk.admin-shell > main:not(:has(.messenger, .tutor)) > header {
+    top: 58px;
+    background: #f2f5f8;
+  }
+  .desk > main > :is(.notice, .problem) { position: static; }
+  .desk > main section[id] { scroll-margin-top: 120px; }
+}
+
+.desk .student-room button.room-back,
+.desk .room-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #205893;
+  background: #edf5ff;
+}
+.desk .student-room button.room-back { padding: 0; background: transparent; }
+.desk .room-switch { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.desk .room-switch button { flex: 1 1 145px; }
+.desk .room-switch button[aria-pressed=true] { background: #1565cc; color: white; }
+.desk .room-switch button:hover { box-shadow: inset 0 0 0 1px #1565cc; }
+
+.desk main:has(.week-grid) { width: min(100%, 1500px); min-width: 0; padding-inline: clamp(12px, 2vw, 32px); }
+.desk section.week-grid { padding: 0; overflow: auto; max-height: 75vh; border-radius: 14px; }
+.week-grid table { width: 100%; min-width: 900px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.week-grid th, .week-grid td { border-right: 1px solid #deebf5; border-bottom: 1px solid #deebf5; text-align: center; }
+.week-grid th { background: #f3f7fc; padding: 8px 3px; position: sticky; z-index: 1; }
+.week-grid th:first-child { left: 0; width: 102px; }
+.week-grid thead th { top: 0; background: #e4effc; z-index: 2; }
+.week-grid thead th:first-child { z-index: 3; }
+.week-grid th.today { background: #185da7; color: white; }
+.week-grid td.today { background: #f1f8ff; }
+.desk .week-grid small { font-size: 12px; font-weight: 500; }
+.week-grid td { padding: 3px; height: 60px; }
+.desk .week-grid button { width: 100%; height: 100%; min-height: 54px; border-radius: 7px; padding: 5px; }
+.desk .week-grid .empty-slot { background: transparent; color: #b1c5db; font-size: 18px; }
+.desk .week-grid .empty-slot:is(:hover,:focus-visible) { background: #e5f1ff; color: #1459a3; }
+.desk .week-grid .lesson { background: #e0efff; color: #123f75; border-left: 3px solid #2875cd; text-align: left; font-size: 12px; line-height: 1.5; }
+.desk .week-grid .lesson:hover { background: #cde4ff; }
+.week-grid .lesson > * { display: block; }
+.week-grid .lesson strong { font-size: 14px; }
+.week-grid .lesson span { font-weight: 500; }
+.roll-call th, .roll-call td { padding: 8px 10px; }
+.roll-call tbody tr:hover { background: #f8fbff; }
+.roll-call td:first-child { font-weight: 600; }
+.mark-buttons { display: grid; grid-template-columns: repeat(4,auto); gap: 5px; max-width: 410px; }
+.roll-call td:nth-child(2) { width: 58%; }
+@media (min-width: 681px) {
+  .roll-call .mark-buttons, .desk .roll-call input[type=text] { margin-left: auto; }
+  .desk .roll-call input[type=text] { display: block; }
+  .roll-call .mark-heading { display: block; max-width: 410px; margin-left: auto; text-align: left; }
+}
+.desk .mark-buttons button { border: 1px solid; padding: 4px 6px; border-radius: 6px; font-size: 12px; line-height: 1.5; }
+.desk .mark-buttons button:hover { box-shadow: 0 0 0 2px #c5dbef; }
+.desk .roll-call input[type=text] { max-width: 410px; margin-top: 5px; padding: 4px 8px; font-size: 13px; border-radius: 6px; border-color: #d6e1ee; }
+.desk .roll-call input[type=text]:focus { border-color: #3576c3; }
+@media (pointer: coarse) {
+  .desk .mark-buttons button { min-height: 38px; }
+  .desk .roll-call input[type=text] { font-size: 16px; }
+}
+@media (max-width: 1050px) {
+  .mark-buttons { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 680px) {
+  .roll-call thead { display: none; }
+  .roll-call td:nth-child(2) { width: 100%; }
+  .roll-call tbody, .roll-call tr, .roll-call td { display: block; }
+  .roll-call td:first-child { padding-bottom: 0; }
+}
+.desk .student-class-card { position: relative; transition: border-color .15s, box-shadow .15s; }
+.desk .student-class-card a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.desk .student-class-card:hover, .desk .student-class-card:focus-within {
+  border-color: #478bda;
+  box-shadow: 0 4px 14px #1556a314;
+}
+.desk .student-class-card:hover h2 { color: #1565cc; }
+.desk .student-room section[id^="item-"]:target { outline: 2px solid #378be9; }
+.desk section button.notice-link { background: transparent; color: #1459a3; padding: 4px 0; font-size: 14px; }
+.desk section button.notice-link:hover { text-decoration: underline; }
+.desk section [role="group"] button[aria-pressed=false] { background: #eef3fa; color: #23486d; }
+.desk section [role="group"] button[aria-pressed=false]:hover { background: #dceaff; }
+.desk section > div > button[aria-pressed=false] { background: #eef3fa; color: #23486d; }

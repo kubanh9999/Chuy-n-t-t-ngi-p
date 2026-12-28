@@ -1,4 +1,6 @@
 import uuid
+from django.conf import settings
+from django.core.management.base import CommandError
 from decimal import Decimal
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
@@ -27,6 +29,8 @@ class Command(BaseCommand):
     help = "Nạp dữ liệu mẫu ban đầu cho hệ thống EduSpace"
 
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError("Demo only")
         roles_data = [
             ("Admin", "Quản trị viên hệ thống EduSpace"),
             ("Teacher", "Giáo viên quản lý lớp học, học liệu và bài tập"),
@@ -70,6 +74,7 @@ class Command(BaseCommand):
             defaults={
                 "teacher": users["gv.minh@eduspace.edu.vn"],
                 "name": "Tin học & STEM 10A1",
+                "grade": 10,
                 "subject": "Tin học / AI Cơ bản",
                 "description": "Lớp học thử nghiệm hệ sinh thái lớp học thông minh EduSpace",
             },
@@ -86,6 +91,7 @@ class Command(BaseCommand):
             class_room=classroom,
             title="Chuyên đề 1: Tư duy thuật toán và giải quyết vấn đề",
             defaults={
+                "subject": classroom.subject,
                 "uploaded_by": users["gv.minh@eduspace.edu.vn"],
                 "file_url": "https://example.com/materials/chuyen-de-1.pdf",
                 "file_type": "pdf",
@@ -106,6 +112,7 @@ class Command(BaseCommand):
             class_room=classroom,
             title="Bài tập thực hành 01: Biến, điều kiện và vòng lặp",
             defaults={
+                "subject": classroom.subject,
                 "created_by": users["gv.minh@eduspace.edu.vn"],
                 "type": "quiz_practice",
                 "is_ai_generated": True,
@@ -113,7 +120,7 @@ class Command(BaseCommand):
                 "max_score": Decimal("10.00"),
             },
         )
-        Question.objects.get_or_create(
+        question, _ = Question.objects.get_or_create(
             assignment=assignment,
             content="Cấu trúc nào dùng để lặp khi biết trước số lần lặp?",
             defaults={
@@ -127,7 +134,7 @@ class Command(BaseCommand):
             assignment=assignment,
             student=users["hs.an@eduspace.edu.vn"],
             defaults={
-                "answers_json": {"q1": "B"},
+                "answers_json": {str(question.pk): "B"},
                 "score": Decimal("8.50"),
                 "ai_feedback": "Làm tốt phần nhận diện vòng lặp; cần giải thích rõ hơn điều kiện dừng.",
                 "status": "graded",

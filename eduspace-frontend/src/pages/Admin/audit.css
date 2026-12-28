@@ -1,0 +1,475 @@
+.desk main:has(.audit) {
+  width: min(100%, 1260px);
+  min-width: 0;
+}
+.audit {
+  container-type: inline-size;
+  background: white;
+  border: 1px solid #dce5ef;
+  box-shadow: 0 4px 16px #12335a08;
+  border-radius: 16px;
+  overflow: hidden;
+  font-size: 14px;
+  color: #334963;
+}
+.audit-tools,
+.audit footer,
+.audit-person,
+.audit-tools label,
+.audit-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.audit-tools {
+  padding: 18px 22px;
+  flex-wrap: wrap;
+}
+.audit-tools label {
+  flex: 1 1 240px;
+  position: relative;
+  min-width: 0;
+}
+.audit-tools label svg {
+  position: absolute;
+  left: 13px;
+  color: #637a94;
+}
+.desk .audit .audit-tools :is(input, select) {
+  border: 1px solid #d7e1ed;
+  border-radius: 9px;
+  flex: 0 1 auto;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.desk .audit .audit-tools input[type="search"] {
+  width: 100%;
+  padding-left: 38px;
+  background: #f8fafc;
+}
+.audit :focus-visible {
+  outline: 2px solid #4087e8;
+  outline-offset: 1px;
+}
+.desk .audit button {
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.desk .audit button:hover:not(:disabled),
+.desk .audit-tools button {
+  color: #135ac3;
+}
+.audit table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.audit th,
+.audit td {
+  border-block: 1px solid #e7edf4;
+  padding: 10px 14px;
+}
+.audit th {
+  background: #f6f8fc;
+  color: #526783;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.audit th:last-child,
+.audit td:last-child {
+  text-align: right;
+}
+.audit tbody tr:hover {
+  background: #f7faff;
+}
+.audit-person {
+  font-weight: 600;
+  color: #132f50;
+  line-height: 1.45;
+}
+.audit-person span {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  flex: none;
+  font-size: 12px;
+  background: #deebff;
+  color: #245db7;
+}
+.audit-person [data-role="Teacher"] {
+  background: #ede9fe;
+  color: #6541ae;
+}
+.audit-person [data-role="Student"] {
+  background: #dcf5f1;
+  color: #107165;
+}
+.audit-person [data-role="Parent"] {
+  background: #fff1d9;
+  color: #975517;
+}
+.desk .audit small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #60738b;
+  margin-top: 2px;
+}
+.audit-event {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 7px;
+  background: #eaf2ff;
+  color: #2158ae;
+  padding: 4px 9px;
+}
+.audit-event.login {
+  background: #e5f7ef;
+  color: #08704d;
+}
+.audit time,
+.audit footer {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.audit time {
+  font-weight: 600;
+}
+.audit footer {
+  padding: 14px 20px;
+  font-size: 13px;
+  color: #526783;
+}
+.audit footer span {
+  margin-right: auto;
+}
+.desk .audit footer button {
+  border: 1px solid #dce5ef;
+  padding: 7px;
+}
+.desk .audit button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.audit-empty {
+  flex-direction: column;
+  color: #60738b;
+  padding: 44px 12px;
+}
+.audit-scroll {
+  overflow: auto;
+  max-height: 65vh;
+}
+.audit-scroll table {
+  min-width: 850px;
+}
+.audit-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #eaf1fa;
+  color: #234469;
+  box-shadow: inset 0 -1px #d4dfed;
+}
+.audit-scroll :is(th, td) + :is(th, td) {
+  border-left: 1px solid #e3eaf3;
+}
+.audit-scroll :is(th, td):first-child {
+  width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.audit-scroll tbody tr:nth-child(even):not(:hover) {
+  background: #fafcff;
+}
+.audit-scroll td:not(:nth-child(2)) {
+  white-space: nowrap;
+}
+@container (max-width:780px) {
+  .audit-tools {
+    padding: 14px;
+    gap: 8px;
+  }
+  .audit-tools label {
+    flex-basis: 100%;
+  }
+  .desk .audit .audit-tools :is(select, input[type="date"]) {
+    flex: 1 1 120px;
+    padding: 0 5px;
+  }
+  .audit-person {
+    gap: 8px;
+  }
+  .audit-person span {
+    width: 30px;
+    height: 30px;
+  }
+  .audit footer {
+    font-size: 12px;
+    padding: 12px;
+    gap: 7px;
+    white-space: normal;
+  }
+}
+
+.desk.admin-shell {
+  grid-template-columns: 210px minmax(0, 1fr);
+  background: #f2f5f8;
+  color: #34455b;
+}
+.admin-shell.minimized {
+  grid-template-columns: 1fr;
+}
+.admin-shell.minimized aside {
+  display: none;
+}
+.admin-shell aside {
+  background: white;
+  color: #405670;
+  padding: 0 14px;
+  box-shadow: 2px 0 12px #263d5010;
+  z-index: 1;
+}
+.admin-shell aside > .desk-home {
+  height: 58px;
+  color: #174a7d;
+  padding-left: 10px;
+}
+.admin-shell aside .admin-label {
+  font-size: 11px;
+  color: #336597;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  margin: 26px 10px 12px;
+}
+.admin-shell aside button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 5px;
+  color: #52667a;
+  font-size: 14px;
+  font-weight: 500;
+  background: transparent;
+}
+.admin-shell aside button:hover,
+.admin-shell nav [aria-current="true"] {
+  background: #e4f2ff;
+  color: #145591;
+}
+.admin-shell nav [aria-current="true"] {
+  font-weight: 700;
+  box-shadow: inset 3px 0 #2784cc;
+}
+.admin-shell main {
+  --gutter: clamp(16px, 2.2vw, 36px);
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--gutter) 30px;
+}
+.admin-bar {
+  height: 58px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
+  background: white;
+  box-shadow: 0 2px 10px #263d5015;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 13px;
+  color: #66798a;
+}
+.admin-bar b {
+  margin-left: auto;
+  color: #314862;
+}
+.admin-bar i {
+  border-radius: 50%;
+  background: #dbeeff;
+  color: #174977;
+  padding: 7px 9px;
+  font-weight: 700;
+  font-style: normal;
+}
+.admin-shell .admin-bar button {
+  color: #23588a;
+  background: #edf4fa;
+  padding: 8px;
+  border-radius: 50%;
+}
+.admin-shell header {
+  margin: 22px 0;
+}
+.admin-shell header h1 {
+  font-size: 23px;
+  font-weight: 650;
+}
+.admin-shell header button,
+.desk .audit .view-event {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #194c78;
+  color: white;
+  border-radius: 4px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.admin-shell header button {
+  background: #287d53;
+}
+.admin-shell .audit,
+.audit-overview {
+  background: white;
+  box-shadow: 0 2px 10px #243b5110;
+  border: 1px solid #e3e8ef;
+  border-radius: 5px;
+}
+.admin-shell :is(.audit, .audit-overview) h2 {
+  margin: 0;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  border-bottom: 1px solid #e7edf4;
+}
+.audit-overview {
+  margin-bottom: 20px;
+}
+.audit-overview > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 20px 0;
+}
+.audit-overview > div > div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0 8%;
+  font-size: 13px;
+  color: #5c7085;
+}
+.audit-overview > div > div + div {
+  border-left: 1px solid #e7edf4;
+}
+.audit-overview b {
+  display: block;
+  font-size: 28px;
+  color: #25384e;
+  line-height: 1.2;
+}
+.audit-overview svg {
+  background: #f28b34;
+  border-radius: 50%;
+  padding: 10px;
+  color: white;
+  flex: none;
+}
+.audit-overview > div > div:nth-child(2) svg {
+  background: #e64d66;
+}
+.audit-overview > div > div:last-child svg {
+  background: #6aa639;
+}
+.admin-shell .audit-tools {
+  padding: 12px 18px;
+}
+.admin-shell .audit-tools label {
+  max-width: 380px;
+  margin-right: auto;
+}
+.admin-shell .audit-scroll th {
+  background: #f8fafc;
+  color: #34475a;
+}
+.admin-shell .audit-scroll :is(th, td) {
+  padding: 8px 12px;
+  border-left: 0;
+  font-size: 13px;
+}
+.admin-shell .audit-person span {
+  width: 32px;
+  height: 32px;
+}
+.admin-shell .audit-event {
+  border-radius: 20px;
+  font-size: 11px;
+  padding: 3px 9px;
+}
+.admin-shell .audit-event.login {
+  background: #dff6ed;
+  color: #087452;
+}
+.desk .audit .view-event {
+  font-size: 12px;
+  padding: 5px 11px;
+}
+.desk .audit .view-event:hover:not(:disabled) {
+  background: #103453;
+  color: white;
+}
+.event-info {
+  margin: auto;
+  border-radius: 10px;
+  color: #30465d;
+  padding: 24px;
+  width: min(440px, 92vw);
+  font-size: 14px;
+}
+.event-info::backdrop {
+  background: #10294166;
+}
+.event-info button {
+  float: right;
+  padding: 7px;
+}
+.event-info dt {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #60738b;
+}
+@media (max-width: 760px) {
+  .admin-shell aside {
+    padding: 8px 12px;
+  }
+
+  .admin-shell aside .admin-label,
+  .admin-bar span {
+    display: none;
+  }
+  .admin-shell aside > button {
+    margin-top: 4px;
+  }
+  .admin-shell header small {
+    display: none;
+  }
+  .audit-overview > div {
+    padding: 10px 0;
+  }
+  .audit-overview > div > div {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  .audit-overview svg {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+  }
+  .audit-overview b {
+    font-size: 21px;
+  }
+}
