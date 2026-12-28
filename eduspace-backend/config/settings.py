@@ -173,3 +173,49 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@eduspace.local")
 EMAIL_TIMEOUT = 10
 
 CSRF_TRUSTED_ORIGINS = [FRONTEND_URL] + (["http://127.0.0.1:5173"] if DEBUG else [])
+
+HOSTED = os.getenv("EDUSPACE_HOSTED") == "1"
+if HOSTED:
+    if DEBUG or not SECRET_KEY or len(SECRET_KEY) < 50:
+        raise RuntimeError("Hosted mode requires DEBUG=0 and a private SECRET_KEY of at least 50 characters")
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": os.environ["POSTGRES_HOST"], "PORT": os.getenv("POSTGRES_PORT", "5432"),
+        "NAME": os.getenv("POSTGRES_DB", "postgres"), "USER": os.environ["POSTGRES_USER"],
+        "PASSWORD": os.environ["POSTGRES_PASSWORD"],
+        "OPTIONS": {"sslmode": "require", "options": "-c search_path=eduspace", "connect_timeout": 10},
+    }
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": os.environ["S3_BUCKET"],
+                "endpoint_url": os.environ["S3_ENDPOINT"],
+                "access_key": os.environ["S3_ACCESS_KEY"],
+                "secret_key": os.environ["S3_SECRET_KEY"],
+                "region_name": os.environ["S3_REGION"],
+                "addressing_style": "path", "signature_version": "s3v4",
+                "location": "eduspace", "file_overwrite": False,
+            },
+        },
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+    if not os.environ["S3_ENDPOINT"].startswith("https://"):
+        raise RuntimeError("S3 requires HTTPS")
+    ALLOWED_HOSTS = [os.environ["RAILWAY_PUBLIC_DOMAIN"], "healthcheck.railway.app"]
+    FRONTEND_URL = "https://" + ALLOWED_HOSTS[0]
+    SESSION_COOKIE_NAME = "edu_team_session"
+    CSRF_COOKIE_NAME = "edu_team_csrf"
+    CSRF_TRUSTED_ORIGINS = [FRONTEND_URL, "http://localhost:5173", "http://127.0.0.1:5173"]
+    CORS_ALLOWED_ORIGINS = [FRONTEND_URL]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    STATIC_ROOT = BASE_DIR / "staticfiles"
+    WHITENOISE_ROOT = BASE_DIR / "web"
+    MIDDLEWARE.insert(2, "whitenoise.middleware.WhiteNoiseMiddleware")
+
+if os.getenv("EDUSPACE_IMPORT_LOCAL") == "1":
+    DATABASES["source"] = {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": (BASE_DIR / "local.sqlite3").as_uri() + "?mode=ro",
+        "OPTIONS": {"uri": True},
+    }

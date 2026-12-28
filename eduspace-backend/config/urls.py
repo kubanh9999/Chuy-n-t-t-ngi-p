@@ -14,7 +14,10 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.contrib import admin
+from django.http import FileResponse
+from django.urls import re_path
 from django.urls import include, path
 
 urlpatterns = [
@@ -22,4 +25,13 @@ urlpatterns = [
     path("api/", include("core.urls")),
     path("", include("core.urls")),
 ]
+
+if settings.HOSTED:
+    def frontend(request):
+        return FileResponse((settings.WHITENOISE_ROOT / "index.html").open("rb"), content_type="text/html")
+
+    urlpatterns = [
+        path("api/", include("core.urls")),
+        re_path(r"^(?:login|about|forgot-password|dashboard(?:/[^/]+)?)?/?$", frontend),
+    ]
 

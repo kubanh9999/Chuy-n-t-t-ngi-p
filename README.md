@@ -1,5 +1,16 @@
 # EduSpace
 
+## Frontend chạy trên máy, API dùng chung
+
+Khi nhóm đã có API online, vào thư mục `eduspace-frontend` và tạo tệp `.env.local` với một dòng `EDUSPACE_API_URL=https://ten-mien-cua-nhom`. Thay tên miền bằng địa chỉ HTTPS thật, bỏ phần `/api/`. Chỉ đặt URL công khai trong frontend. Xóa biến này để trở về backend local.
+
+```sh
+npm ci
+npm run dev
+```
+
+Mở [trang đăng nhập](http://localhost:5173/login). Đăng nhập bằng tài khoản online được nhóm cấp. Không cần cài Python, chạy database hay tạo lại tài khoản mẫu. Xem [hướng dẫn triển khai cho người quản lý](DEPLOY.md).
+
 Ứng dụng React và Django REST Framework. Giao diện gọi /api/ qua Vite. Dùng manage.py để chạy backend. Hai file main.py FastAPI cũ chỉ có đường dẫn kiểm tra trạng thái.
 
 ## Cài demo sau khi clone
