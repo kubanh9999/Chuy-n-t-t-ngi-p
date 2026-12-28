@@ -4,6 +4,14 @@
 
 ## Cài demo sau khi clone
 
+Để đăng nhập bằng tài khoản mẫu dù máy đã có database cũ, dừng backend cũ trên cổng 8000 rồi chạy từ thư mục gốc trong PowerShell:
+
+1. Terminal 1 chạy `.\start-demo.cmd` để chuẩn bị và chạy Django với database riêng `demo.sqlite3`. Lần đầu cần Python 3.12, Node.js 24 và npm.
+2. Terminal 2 chạy `npm.cmd --prefix eduspace-frontend run dev` và mở trang đăng nhập ở địa chỉ Vite hiển thị.
+3. Dùng `admin@eduspace.edu.vn` với mật khẩu `EduSpace@2026`. Các tài khoản khác có trong bảng bên dưới.
+
+Luôn dùng `.\start-demo.cmd` nếu muốn tiếp tục làm việc trên database demo riêng. Các hướng dẫn sau sử dụng `local.sqlite3` thay cho database demo riêng.
+
 Trên Windows, cài Python 3.12 và Node.js 24 kèm npm. Mở PowerShell ở thư mục gốc dự án và chạy một lần
 
 ```powershell

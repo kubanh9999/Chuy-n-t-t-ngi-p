@@ -102,6 +102,11 @@ if os.getenv("USE_SQLITE") == "1":
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "local.sqlite3",
     }
+    if DEBUG and os.getenv("EDUSPACE_ISOLATED_DEMO") == "1":
+        DATABASES["default"]["NAME"] = BASE_DIR / "demo.sqlite3"
+        MEDIA_ROOT = BASE_DIR / "uploads" / "demo"
+        SESSION_COOKIE_NAME = "edu_demo_session"
+        CSRF_COOKIE_NAME = "edu_demo_csrf"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["core.session.AccountSession"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],

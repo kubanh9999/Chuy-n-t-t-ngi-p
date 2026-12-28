@@ -3,14 +3,14 @@ setlocal
 cd /d "%~dp0"
 set "USE_SQLITE=1"
 set "PYTHONUTF8=1"
-set "PYTHON=.runtimeenvScriptspython.exe"
-if not exist "%PYTHON%" (
-    python -m venv .runtimeenv
+set "DEMO_PY=.runtime\env\Scripts\python.exe"
+if not exist "%DEMO_PY%" (
+    python -m venv .runtime\env
     if errorlevel 1 exit /b 1
 )
-"%PYTHON%" -m pip install -r eduspace-backendequirements.txt
+"%DEMO_PY%" -m pip install -r eduspace-backend/requirements.txt
 if errorlevel 1 exit /b 1
-"%PYTHON%" eduspace-backendmanage.py setup_demo
+"%DEMO_PY%" eduspace-backend/manage.py setup_demo
 if errorlevel 1 exit /b 1
 call npm.cmd --prefix eduspace-frontend ci
 if errorlevel 1 exit /b 1
