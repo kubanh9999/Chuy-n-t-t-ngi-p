@@ -2,9 +2,19 @@
 
 Ứng dụng React và Django REST Framework. Giao diện gọi /api/ qua Vite. Dùng manage.py để chạy backend. Hai file main.py FastAPI cũ chỉ có đường dẫn kiểm tra trạng thái.
 
-## Chạy trên máy Duy
+## Cài demo sau khi clone
 
-Mở hai terminal PowerShell ở thư mục gốc dự án. Môi trường .runtime và cơ sở dữ liệu local.sqlite3 đã được chuẩn bị riêng trên máy này.
+Trên Windows, cài Python 3.12 và Node.js 24 kèm npm. Mở PowerShell ở thư mục gốc dự án và chạy một lần
+
+```powershell
+.\setup-demo.cmd
+```
+
+Lệnh cài thư viện và tạo SQLite cục bộ. Khi bảng người dùng còn trống, hệ thống thêm 6 tài khoản mẫu, lớp học, bài tập và học liệu cho 12 khối. Nếu đã có tài khoản, lệnh giữ nguyên dữ liệu và mật khẩu. Mỗi máy có dữ liệu riêng. Chỉ dùng các tài khoản này khi chạy thử trên máy cá nhân.
+
+## Chạy EduSpace
+
+Mở hai terminal PowerShell ở thư mục gốc dự án.
 
 Terminal 1
 
@@ -28,11 +38,12 @@ Mở [trang đăng nhập](http://localhost:5173/login). Khi thử từng vai tr
 | Giáo viên | gv.minh@eduspace.edu.vn |
 | Học sinh đã có bài nộp | hs.an@eduspace.edu.vn |
 | Học sinh chưa nộp | hs.binh@eduspace.edu.vn |
+| Học sinh trải nghiệm 12 khối | hs.demo@eduspace.edu.vn |
 | Phụ huynh của An | ph.an@eduspace.edu.vn |
 
 Mật khẩu demo là `EduSpace@2026`. Chỉ dùng seed_eduspace ở máy phát triển với dữ liệu giả. Tài liệu mẫu chỉ có nội dung trích đoạn.
 
-## Cài trên máy khác
+## Cài thủ công thay cho setup-demo.cmd
 
 Dùng Python 3.12, Node 24 và npm. Bỏ qua .venv cũ nằm trong backend. Từ thư mục gốc, chạy các lệnh dưới đây trên Windows.
 
@@ -41,9 +52,7 @@ python -m venv .runtime/env
 $python = ".\.runtime\env\Scripts\python.exe"
 & $python -m pip install -r eduspace-backend/requirements.txt
 $env:USE_SQLITE="1"
-& $python eduspace-backend/manage.py migrate
-& $python eduspace-backend/manage.py seed_eduspace
-& $python eduspace-backend/manage.py refresh_progress
+& $python eduspace-backend/manage.py setup_demo
 npm.cmd --prefix eduspace-frontend ci
 ```
 
