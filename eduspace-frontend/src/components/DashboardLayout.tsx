@@ -19,7 +19,9 @@ import { useInbox } from "./useInbox";
 
 import { subjectsFor, gradeLabel, useDesk, type Data } from "./desk";
 const menus = {
-  ADMIN: ["Tài khoản", "Gia đình", "Nhật ký", "Lớp học"],
+  ADMIN: ["Tài khoản", "Gia đình", "Nhật ký", "Lớp học", "Trường học"],
+  TRAINING: ["Lớp học", "Học sinh", "Giáo viên", "Hồ sơ nhập học", "Lịch dạy"],
+  ADMISSIONS: ["Tuyển sinh"],
   TEACHER: ["Lớp học", "Lịch dạy", "Điểm danh", "Tiến độ", "Tin nhắn"],
   STUDENT: ["Lớp học", "Chat với AI", "Tiến độ", "Thông báo", "Tin nhắn"],
   PARENT: ["Tiến độ", "Bảng điểm", "Thông báo"],
@@ -48,6 +50,21 @@ export default function DashboardLayout() {
         .then(setData)
         .catch((e) => setError(e.message));
   }, [ready, user]);
+  useEffect(() => {
+    if (!user || !["ADMIN", "TRAINING", "ADMISSIONS"].includes(user.role)) return;
+    let disposed = false;
+    const sync = async () => {
+      if (disposed || document.hidden) return;
+      try {
+        const updated = await api("summary");
+        if (!disposed) setData(updated);
+      } catch {
+        // Giữ dữ liệu hiện tại nếu một lần đồng bộ tạm thời thất bại.
+      }
+    };
+    const timer = setInterval(sync, 8000);
+    return () => { disposed = true; clearInterval(timer); };
+  }, [user]);
   const alerts = data?.["alerts-notifications"];
   const unread = alerts?.filter(a=>!a.is_read).length ?? 0;
   const latest = alerts?.at(-1)?.id ?? null;
@@ -137,7 +154,7 @@ export default function DashboardLayout() {
             >
               {admin &&
                 (() => {
-                  const Icon = icons[i];
+                  const Icon = icons[i] ?? GraduationCap;
                   return <Icon size={17} />;
                 })()}
               {t === "Chat với AI" && <Bot className="inline mr-2" size={18} />}
@@ -148,7 +165,7 @@ export default function DashboardLayout() {
           ))}
         </nav>
         <button
-          className="mt-6 flex gap-2"
+          className="mt-6 flex gap-2 logout-button"
           onClick={() => api("logout", {}).catch((e) => setError(e.message))}
         >
           <LogOut size={18} />
@@ -172,7 +189,7 @@ export default function DashboardLayout() {
         )}
         <header className="flex flex-wrap gap-2 justify-between items-center">
           <div>
-            {!admin && <small>EDUSPACE / {user.role}</small>}
+            {!admin && <small>{data?.schools[0]?.name || "EduSpace"} / {user.role==="TRAINING"?"Phòng đào tạo":user.role==="ADMISSIONS"?"Tuyển sinh":user.role}</small>}
             <h1>{tab}</h1>
             {tab === "Nhật ký" && (
               <small>Theo dõi hoạt động của người dùng trong EduSpace</small>
@@ -183,7 +200,7 @@ export default function DashboardLayout() {
             <Bell size={18}/>
             {unread>0&&<span className="absolute -top-2 -right-1 rounded-full bg-red-600 px-1.5 text-xs text-white">{unread}</span>}
           </button>}
-          {data && user.role === "TEACHER" && tab === "Lớp học" && !params.has("class") && (
+          {data && user.role === "TRAINING" && tab === "Lớp học" && !params.has("class") && (
             <button
               type="button" disabled={busy}
               className="inline-flex items-center gap-2"

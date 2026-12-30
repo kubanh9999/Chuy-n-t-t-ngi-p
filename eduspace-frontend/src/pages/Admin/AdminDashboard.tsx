@@ -22,6 +22,8 @@ import "./directory.css";
 
 type Person = Data["users"][number];
 const labels: Record<string, string> = {
+  Training: "Phòng đào tạo",
+  Admissions: "Tuyển sinh",
   Admin: "Quản trị viên",
   Teacher: "Giáo viên",
   Student: "Học sinh",
@@ -36,7 +38,15 @@ const normalize = (value: string) =>
 const size = 10;
 
 export default function AdminDashboard() {
-  const { tab } = useDesk();
+  const { tab, data, run } = useDesk();
+  if (tab === "Trường học") return <section>
+    <h2>Danh sách trường</h2>
+    <form onSubmit={async e=>{const form=e.currentTarget;if(await run("school",fields(e)))form.reset()}}>
+      <input name="name" required placeholder="Tên trường" maxLength={150}/><button>Thêm trường</button>
+    </form>
+    {data.schools.map(s=><p key={s.id} className="py-3 border-b border-slate-100">{s.name} · {data.users.filter(u=>u.school===s.id).length} tài khoản</p>)}
+    <p>Vào Tài khoản để cấp quyền Phòng đào tạo và Tuyển sinh cho từng trường.</p>
+  </section>;
   if (tab === "Lớp học") return <SchoolClasses />;
   return tab === "Nhật ký" ? (
     <AuditLog />
@@ -93,7 +103,9 @@ function Directory({ family }: { family: boolean }) {
         </span>
         <div>
           {u.full_name}
+          <small>Mã {u.education_code || "Chưa cấp"}</small>
           <small>{u.email}</small>
+          <small>{data.schools.find(s=>s.id===u.school)?.name}</small>
         </div>
       </div>
     );
@@ -213,16 +225,24 @@ function Directory({ family }: { family: boolean }) {
                   />
                 </label>
                 <label>
+                  Trường học
+                  <select name="school" required disabled={!!editing} defaultValue={editing?.school || ""}>
+                    <option value="">Chọn trường</option>
+                    {data.schools.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </label>
+                <label>
                   Vai trò
                   <select name="role" defaultValue={editing?.role} required>
                     <option value="">Chọn vai trò</option>
-                    {data.roles.map((r) => (
+                    {data.roles.filter(r=>r.name!=="Student" || r.id===editing?.role).map((r) => (
                       <option value={r.id} key={r.id}>
                         {labels[r.name] || r.name}
                       </option>
                     ))}
                   </select>
                 </label>
+                {editing && roles.get(editing.role)==="Student" && <label>Khối học sinh<input type="number" min={1} max={12} name="grade" defaultValue={editing.grade??""}/></label>}
                 <label>
                   {editing ? "Mật khẩu mới (tùy chọn)" : "Mật khẩu"}
                   <input

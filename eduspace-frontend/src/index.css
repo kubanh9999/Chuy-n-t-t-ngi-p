@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 @theme {
   --color-brand: #0276bc;
@@ -8,3 +9,42 @@
   --shadow-soft: 0 14px 42px #12457419;
   --shadow-card: 0 6px 24px #1245740d;
 }
+
+:root {
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html, body, #root {
+  font-family: inherit;
+}
+
+body {
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+}
+
+h1, h2, h3, h4, button, input, select, textarea {
+  font-family: inherit;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.public-admissions{min-height:100vh;background:linear-gradient(135deg,#eff8ff 0%,#f8fbff 55%,#eefbf5 100%);padding:64px 20px;color:#16395f}
+.public-admissions>h1{max-width:980px;margin:0 auto 28px;font-size:clamp(30px,5vw,48px);font-weight:800;text-align:center;color:#12365d}
+.public-admissions>section{max-width:980px;margin:0 auto 22px;padding:28px 32px;background:#fff;border:1px solid #d9e8f5;border-radius:20px;box-shadow:0 12px 35px #164a7012}
+.public-admissions h2{margin:0 0 20px;font-size:23px;color:#174f82}
+.public-admissions form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.public-admissions input,.public-admissions textarea{width:100%;box-sizing:border-box;border:1px solid #bdd4e9;border-radius:12px;padding:13px 15px;font-size:15px;background:#fbfdff;color:#16395f;outline:none}
+.public-admissions input:focus,.public-admissions textarea:focus{border-color:#2674d8;box-shadow:0 0 0 3px #2674d822}
+.public-admissions textarea{grid-column:1/-1;min-height:100px;resize:vertical}
+.public-admissions button{border:0;border-radius:12px;padding:13px 22px;background:#1769cf;color:white;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 5px 12px #1769cf2b}
+.public-admissions button:hover{background:#1258ad}
+.public-admissions .notice-success,.public-admissions .notice-error{max-width:980px;margin:14px auto;padding:14px 18px;border-radius:12px}
+.public-admissions .notice-success{background:#e5f8ef;color:#087443}.public-admissions .notice-error{background:#fff0f0;color:#b42318}
+@media(max-width:700px){.public-admissions{padding:36px 14px}.public-admissions>section{padding:22px 18px}.public-admissions form{grid-template-columns:1fr}.public-admissions textarea{grid-column:auto}}

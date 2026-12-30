@@ -10,10 +10,10 @@ import {
 import TutorChat from "./TutorChat";
 import { gradeLabel, subjectsFor } from "../../components/desk";
 import { useEffect, useState } from "react";
-import { useDesk, fields, date } from "../../components/desk";
+import { useDesk, date } from "../../components/desk";
 import { Materials, Progress } from "../../components/DashboardLayout";
 export default function StudentDashboard() {
-  const { data, tab, name, run } = useDesk();
+  const { data, tab, name } = useDesk();
   const [now] = useState(() => Date.now());
   const [term, setTerm] = useState("");
   const [params, setParams] = useSearchParams();
@@ -186,21 +186,7 @@ export default function StudentDashboard() {
   const rooms = data.classes.filter(c => !term || String(c.term) === term);
   return (
     <>
-      <section>
-        <h2>Tham gia lớp học</h2>
-        <form
-          onSubmit={async (e) => {
-            const f = e.currentTarget;
-            if (await run("join", fields(e))) {
-              f.reset();
-              setTerm("");
-            }
-          }}
-        >
-          <input name="code" placeholder="Mã lớp từ giáo viên" required />
-          <button>Tham gia</button>
-        </form>
-      </section>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <strong aria-live="polite">Lớp của tôi ({rooms.length})</strong>
         <label className="flex items-center gap-3 text-sm font-medium">

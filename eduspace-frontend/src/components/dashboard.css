@@ -8,7 +8,7 @@
   overflow-wrap: anywhere;
 }
 .desk aside {
-  background: #102e52;
+  background: #1b4168;
   color: white;
   padding: 32px 22px;
 }
@@ -33,13 +33,112 @@
 .desk button:hover {
   background: #114eaa;
 }
+.desk aside .logout-button { color:#fff; background:#d96b78; }
+.desk aside .logout-button:hover { color:#fff; background:#c65362; }
 .desk nav button {
   text-align: left;
   background: transparent;
 }
 .desk nav button:hover,
 .desk nav [aria-current="true"] {
-  background: #255488;
+  background: #356b9f;
+}
+
+/* Bảng học sinh của phòng đào tạo */
+.roster-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.roster-table th { font-size: 13px; padding: 9px 10px; }
+.roster-table td { padding: 9px 10px; line-height: 1.35; }
+.roster-table th:nth-child(1),
+.roster-table td:nth-child(1) { width: 6%; }
+.roster-table td:first-child { white-space: nowrap; min-width: 92px; }
+.roster-table th:nth-child(2),
+.roster-table td:nth-child(2) { width: 28%; white-space: normal; }
+.roster-table th:nth-child(3),
+.roster-table td:nth-child(3) { width: 16%; }
+.roster-table th:nth-child(4),
+.roster-table td:nth-child(4) { width: 10%; white-space: normal; }
+.roster-table th:nth-child(5),
+.roster-table td:nth-child(5) { width: 20%; white-space: normal; }
+.roster-table th:nth-child(6),
+.roster-table td:nth-child(6) { width: 20%; white-space: normal; }
+.roster-table :is(th, td) { overflow-wrap: normal; word-break: normal; }
+.roster-table td:nth-child(2) small { overflow-wrap: anywhere; word-break: normal; }
+.roster-table .audit-person { min-width: 0; }
+.roster-table .audit-person > div { min-width: 0; }
+.roster-table .audit-person span { width: 38px; height: 38px; min-width: 38px; font-size: 13px; }
+.roster-table .audit-person b { font-size: 14px; }
+.roster-table .audit-person small { display: block; overflow-wrap: anywhere; }
+.roster-table form { display: flex; align-items: center; gap: 6px; margin: 0; }
+.roster-table form select { min-width: 145px; flex: 1; }
+.roster-table form button { white-space: nowrap; padding: 7px 11px; font-size: 13px; }
+.audit-scroll table.roster-table { min-width: 0; }
+.audit-scroll .roster-table td:nth-child(4) { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+.audit-scroll .roster-table td:nth-child(5) { white-space: normal; }
+.audit-scroll .roster-table td:nth-child(5) form { flex-wrap: wrap; }
+.audit-scroll .roster-table td:nth-child(5) select { min-width: 0; width: 100%; }
+.roster-table details form { display: grid; grid-template-columns: 1fr; margin-top: 8px; }
+.roster-table .roster-delete { padding: 4px 8px; font-size: 12px; background: #b4233c; }
+.student-code { color:#111827 !important; font-size:13px; white-space:nowrap; }
+.status-active, .status-inactive { display:inline-block; padding:4px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+.status-active { color:#087443; background:#e3f7ee; }
+.status-inactive { color:#a32d43; background:#fff0f1; }
+.teacher-table { table-layout: fixed; }
+.admissions-table { table-layout: fixed; min-width: 760px !important; }
+.admissions-table th:nth-child(1), .admissions-table td:nth-child(1) { width: 14%; white-space: nowrap; }
+.admissions-table th:nth-child(2), .admissions-table td:nth-child(2) { width: 28%; }
+.admissions-table th:nth-child(3), .admissions-table td:nth-child(3) { width: 10%; }
+.admissions-table th:nth-child(4), .admissions-table td:nth-child(4) { width: 14%; }
+.admissions-table th:nth-child(5), .admissions-table td:nth-child(5) { width: 18%; }
+.admissions-table th:nth-child(6), .admissions-table td:nth-child(6) { width: 16%; }
+.admissions-table td:first-child strong { white-space: nowrap; display: inline-block; }
+.admissions-table th:nth-child(7), .admissions-table td:nth-child(7) { width: 14%; white-space: nowrap; }
+.teacher-table th:nth-child(1), .teacher-table td:nth-child(1) { width: 8%; }
+.teacher-table th:nth-child(2), .teacher-table td:nth-child(2) { width: 34%; }
+.teacher-table th:nth-child(3), .teacher-table td:nth-child(3) { width: 18%; }
+.teacher-table th:nth-child(4), .teacher-table td:nth-child(4) { width: 26%; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+.teacher-table th:nth-child(5), .teacher-table td:nth-child(5) { width: 18%; white-space: nowrap; }
+.teacher-table .audit-person b { font-size: 14px; }
+.teacher-table .status-active, .teacher-table .status-inactive { white-space: nowrap; padding: 5px 10px; }
+.teacher-table td:nth-child(5) { text-align: center; vertical-align: middle; }
+.teacher-table td:nth-child(5) .status-active, .teacher-table td:nth-child(5) .status-inactive { display: inline-flex; align-items: center; justify-content: center; min-width: 112px; }
+.teacher-table .roster-delete { display: block; margin: 9px auto 0; padding: 6px 14px; border-radius: 8px; font-size: 12px; }
+.teacher-table tbody tr { height: 82px; }
+.teacher-table tbody td { vertical-align: middle; }
+.teacher-create { margin: 16px 0; }
+.teacher-create form { display:flex; flex-wrap:wrap; gap:10px; padding:14px; background:#f7faff; }
+.teacher-create form input { flex:1 1 190px; }
+.roster-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid #e3eaf3; }
+.roster-heading h2 { margin:0; font-size:20px; }
+.roster-heading span { color:#60738b; font-size:13px; }
+.roster-toolbar { display:grid; grid-template-columns:minmax(260px,1fr) 220px 260px; gap:16px; padding:18px; background:#f7faff; border-bottom:1px solid #e3eaf3; }
+.class-filters { display:flex; flex-wrap:nowrap; align-items:end; gap:12px; width:100%; }
+.class-filters > label { display:grid; gap:5px; font-size:13px; font-weight:600; }
+.class-filters > label select { width:180px; }
+.class-filters select { height:42px; box-sizing:border-box; }
+.class-filters .semester-filter { width:220px; flex:0 0 220px; }
+.class-filters .semester-filter-label { display:grid; gap:5px; width:220px; font-size:13px; font-weight:600; }
+.class-filters .semester-filter-label .semester-filter { width:220px; min-width:220px; flex:none; }
+.class-filters .teacher-filter { display:grid; gap:5px; white-space:normal; }
+.class-filters .teacher-filter select { width:205px; }
+.roster-toolbar label { display:grid; gap:6px; font-size:13px; font-weight:600; }
+.roster-toolbar input, .roster-toolbar select { width:100%; }
+@media (max-width:800px) { .roster-toolbar { grid-template-columns:1fr; } }
+.bulk-enroll-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2eaf2; }
+.bulk-enroll-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.bulk-enroll-form small { color: #60738b; max-width: 360px; }
+.class-filters { margin: 12px 0 18px; }
+.class-filters .semester-filter { flex: 0 1 260px; width: 260px; }
+.class-filters .teacher-filter { display: grid; grid-template-columns: 1fr; align-items: start; gap: 5px; font-size: 13px; font-weight: 600; }
+.class-filters .teacher-filter select { width: 220px; height: 42px; }
+.class-filters select:focus { outline: 2px solid #2f80ed; outline-offset: 1px; border-color: #2f80ed; }
+@media (max-width: 700px) {
+  .class-filters .semester-filter, .class-filters .teacher-filter { width: 100%; flex-basis: 100%; }
+  .class-filters .teacher-filter { grid-template-columns: 1fr; }
 }
 .desk main {
   width: min(100%, 1020px);

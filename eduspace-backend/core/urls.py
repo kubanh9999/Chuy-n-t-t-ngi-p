@@ -37,6 +37,8 @@ urlpatterns = [
     path("logout/", auth.logout),
     path("notifications/status/", workflow.notification_status),
     path("summary/", workflow.summary),
+    path("admissions/public/submit/", workflow.public_application),
+    path("admissions/public/lookup/", workflow.public_lookup),
     path("exams/<uuid:pk>/", workflow.exam_paper),
     path("messages/", messaging.inbox),
     path("messages/<uuid:room_id>/group/create/", messaging.create_group),

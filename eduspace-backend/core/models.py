@@ -14,7 +14,14 @@ class Role(models.Model):
         return self.name
 
 
+class School(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=150, unique=True)
+
+
 class User(models.Model):
+    school = models.ForeignKey(School, default=uuid.UUID(int=1), on_delete=models.PROTECT)
+    grade = models.PositiveSmallIntegerField(null=True, blank=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     role = models.ForeignKey(
         Role,
@@ -23,6 +30,7 @@ class User(models.Model):
         related_name="users",
     )
     full_name = models.CharField(max_length=120)
+    education_code = models.CharField(max_length=8, unique=True, null=True, blank=True)
     email = models.EmailField(max_length=150, unique=True)
     is_authenticated = True
     password_hash = models.TextField()
@@ -401,3 +409,31 @@ class AlertNotification(models.Model):
                                     condition=models.Q(alert_type="deadline"),
                                     name="one_deadline_per_student_task")
         ]
+
+
+class Application(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey(School, on_delete=models.PROTECT)
+    full_name = models.CharField(max_length=120)
+    email = models.EmailField(max_length=150, unique=True)
+    grade = models.PositiveSmallIntegerField()
+    phone = models.CharField(max_length=30)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    submitted = models.BooleanField(default=False)
+    student = models.OneToOneField(User, null=True, on_delete=models.PROTECT)
+    campaign = models.ForeignKey("AdmissionCampaign", null=True, blank=True, on_delete=models.SET_NULL, related_name="applications")
+    application_code = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    status = models.CharField(max_length=30, default="new")
+    documents = models.JSONField(default=list, blank=True)
+
+
+class AdmissionCampaign(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey(School, on_delete=models.PROTECT, related_name="admission_campaigns")
+    name = models.CharField(max_length=150)
+    opens_at = models.DateTimeField()
+    closes_at = models.DateTimeField()
+    quota = models.PositiveIntegerField(default=0)
+    is_public = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)

@@ -1,3 +1,5 @@
+import Office from "./pages/Office";
+import AdmissionsPublic from './pages/AdmissionsPublic';
 import Reset from './pages/Reset';
 
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useOutletContext } from 'react-router-dom';
@@ -64,6 +66,8 @@ export default function App() {
         <Route path="/about" element={<About />} />
         <Route path="/forgot-password" element={<Reset />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/tuyen-sinh" element={<AdmissionsPublic />} />
+        <Route path="/tra-cuu-ho-so" element={<AdmissionsPublic />} />
 
         {/* Dashboard */}
         <Route path="/dashboard" element={<DashboardLayout />}>
@@ -74,7 +78,8 @@ export default function App() {
             <Route path="admin" element={<AdminDashboard />} />
           </Route>
 
-          {/* Teacher */}
+          <Route element={<RoleGuard allowedRoles={['TRAINING']} />}><Route path="training" element={<Office />} /></Route>
+          <Route element={<RoleGuard allowedRoles={['ADMISSIONS']} />}><Route path="admissions" element={<Office admissions />} /></Route>
           <Route element={<RoleGuard allowedRoles={['TEACHER']} />}>
             <Route path="teacher" element={<TeacherDashboard />} />
           </Route>
