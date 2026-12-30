@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { fields, subjectsFor, useDesk } from "../../components/desk";
 
 const slots = ["07:00","07:50","08:55","09:45","10:35","11:25","13:00","13:50","14:55","15:45","16:35","17:25"].map((start,i)=>{
@@ -16,24 +16,30 @@ function offset(day: string, n: number) {
 const display = (day: string) => day.split("-").reverse().join("/");
 const monday = (day: string) => offset(day, -((new Date(day).getUTCDay() + 6) % 7));
 
-export default function TeachingSchedule() {
+export default function TeachingSchedule({manage=false}:{manage?:boolean}) {
+  const navigate=useNavigate();
   const {data, run} = useDesk();
   const [today] = useState(() => new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Ho_Chi_Minh"}).format(new Date()));
   const [week, setWeek] = useState(() => monday(today));
   const [draft, setDraft] = useState<{day:string; room:string; period:number; id?:string} | null>(null);
   const days = Array.from({length:7}, (_,i) => offset(week,i));
-  const lessons = data.classes.flatMap(room => room.periods.map(t => ({...t,room})));
+  const [teacher,choose]=useState("");
+  const ids=[...new Set(data.classes.map(c=>c.teacher))];
+  const selected=ids.includes(teacher)?teacher:ids[0];
+  const classes=data.classes.filter(c=>c.teacher===selected);
+  const lessons = classes.flatMap(room => room.periods.map(t => ({...t,room})));
   const visible = lessons.filter(t => days.includes(t.day)).sort((a,b) => a.period-b.period);
   const room = data.classes.find(c => c.id === draft?.room);
   const editing = lessons.find(t => t.id === draft?.id);
   function start(day:string,period=1) {
-    setDraft({day,period,room:data.classes[0].id});
+    setDraft({day,period,room:classes[0].id});
     window.scrollTo(0,0);
   }
   const slot = slots[(draft?.period ?? 1)-1];
   const original = editing?.period === draft?.period ? editing : undefined;
-  if (!data.classes.length) return <section>Hãy <Link to="?create=1">tạo lớp học</Link> trước khi xếp tiết dạy.</section>;
+  if (!data.classes.length) return <section>{manage?"Tạo lớp học trước khi xếp lịch.":"Bạn chưa được phân công lớp."}</section>;
   return <>
+    {manage && <section><label>Giáo viên<select value={selected} onChange={e=>{choose(e.target.value);setDraft(null)}}>{ids.map(id=>{const t=data.users.find(u=>u.id===id);return <option key={id} value={id}>{t?.full_name} · {t?.email}</option>})}</select></label></section>}
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -44,10 +50,10 @@ export default function TeachingSchedule() {
           <button onClick={()=>{setDraft(null);setWeek(offset(week,-7))}} aria-label="Tuần trước">←</button>
           <button onClick={()=>{setDraft(null);setWeek(monday(today))}}>Tuần này</button>
           <button onClick={()=>{setDraft(null);setWeek(offset(week,7))}} aria-label="Tuần sau">→</button>
-          <button onClick={()=>start(days.includes(today)?today:week)}>+ Thêm tiết dạy</button>
+          {manage && <button onClick={()=>start(days.includes(today)?today:week)}>+ Thêm tiết dạy</button>}
         </div>
       </div>
-      {draft && room && <form key={draft.id || draft.day} className="mt-4 border-t border-blue-100 pt-4"
+      {manage && draft && room && <form key={draft.id || draft.day} className="mt-4 border-t border-blue-100 pt-4"
         onSubmit={async e=>{
           const values=fields(e);
           if(await run("period",{...values,room:room.id,id:draft.id})){
@@ -55,10 +61,9 @@ export default function TeachingSchedule() {
             setDraft(null);
           }
         }}>
-        {editing && <Link className="font-semibold" to={"?tab=attendance&lesson="+editing.id}>Điểm danh tiết này →</Link>}
         <label>Lớp học
           <select disabled={!!editing} value={room.id} onChange={e=>setDraft({...draft,room:e.target.value})}>
-            {data.classes.map(c=><option key={c.id} value={c.id}>{c.name} · {c.semester_label || c.subject}</option>)}
+            {classes.map(c=><option key={c.id} value={c.id}>{c.name} · {c.semester_label || c.subject}</option>)}
           </select>
         </label>
         <label>Ngày dạy<input name="day" type="date" required min="1900-01-01" max="9998-12-31" defaultValue={draft.day}/></label>
@@ -76,7 +81,6 @@ export default function TeachingSchedule() {
         <label>Phòng học<input name="location" maxLength={80} defaultValue={editing?.location} placeholder="Ví dụ: A101"/></label>
         <button>Lưu tiết dạy</button>
         {editing && <>
-          <Link to={"?class="+editing.room.id}>Vào lớp</Link>
           <button type="button" onClick={async ()=>{
             if(confirm("Hủy tiết "+editing.period+" của "+editing.room.name+" ngày "+display(editing.day)+" và thông báo cho học sinh?") &&
               await run("cancel-period",{room:editing.room.id,id:editing.id})) setDraft(null);
@@ -85,7 +89,7 @@ export default function TeachingSchedule() {
         <button type="button" onClick={()=>setDraft(null)}>Đóng</button>
       </form>}
     </section>
-    <p className="text-sm text-slate-600">Chọn ô trống để thêm tiết, chọn tiết đã xếp để chỉnh sửa. Giờ ở cột đầu là giờ gợi ý.</p>
+    <p className="text-sm text-slate-600">{manage?"Chọn ô trống để thêm tiết hoặc chọn tiết để chỉnh sửa.":"Phòng đào tạo quản lý lịch dạy. Chọn tiết để điểm danh."}</p>
     <section className="week-grid">
       <table aria-label="Lịch dạy theo ngày và tiết">
         <thead><tr><th scope="col">Tiết / Giờ</th>
@@ -99,6 +103,7 @@ export default function TeachingSchedule() {
             const t=visible.find(l=>l.day===day && l.period===period);
             return <td key={day} className={day===today?"today":""}>
               {t ? <button className="lesson" onClick={()=>{
+                if(!manage) return navigate("?tab=attendance&lesson="+t.id);
                 setDraft({day,period,room:t.room.id,id:t.id});
                 window.scrollTo(0,0);
               }}>
@@ -106,15 +111,15 @@ export default function TeachingSchedule() {
                 <span>{t.subject}</span>
                 <b>{t.start_time ? t.start_time+"–"+t.end_time : "Chưa có giờ"}</b>
                 {t.location && <span>{t.location}</span>}
-              </button> : <button className="empty-slot" aria-label={"Thêm tiết "+period+" ngày "+display(day)} onClick={()=>start(day,period)}>+</button>}
+              </button> : manage && <button className="empty-slot" aria-label={"Thêm tiết "+period+" ngày "+display(day)} onClick={()=>start(day,period)}>+</button>}
             </td>
           })}
         </tr>)}</tbody>
       </table>
     </section>
-    {data.classes.some(c=>c.schedule) && <section>
+    {classes.some(c=>c.schedule) && <section>
       <h2>Ghi chú lịch học của lớp</h2>
-      {data.classes.filter(c=>c.schedule).map(c=><p key={c.id}>{c.name} · {c.schedule}</p>)}
+      {classes.filter(c=>c.schedule).map(c=><p key={c.id}>{c.name} · {c.schedule}</p>)}
     </section>}
   </>;
 }

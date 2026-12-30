@@ -2,12 +2,18 @@ import type { FormEvent } from "react";
 import { useOutletContext } from "react-router-dom";
 type Row = {
   id: string;
+  school: string;
+  submitted: boolean;
+  phone: string;
+  note: string;
   name: string;
   full_name: string;
+  education_code: string;
   role: string;
   email: string;
   is_active: boolean;
   student: string;
+  student_id: string;
   parent: string;
   class_room: string;
   subject: string;

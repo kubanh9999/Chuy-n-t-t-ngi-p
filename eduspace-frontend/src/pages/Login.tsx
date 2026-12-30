@@ -125,9 +125,11 @@ export default function Login() {
             </div>
 
             {/* Role information */}
-            <div className="grid grid-cols-4 gap-2 mb-7">
+            <div className="grid grid-cols-3 gap-2 mb-7">
               {[
                 { label: "Admin", icon: ShieldCheck },
+                { label: "Đào tạo", icon: GraduationCap },
+                { label: "Tuyển sinh", icon: Users },
                 { label: "Giáo viên", icon: GraduationCap },
                 { label: "Học sinh", icon: UserRound },
                 { label: "Phụ huynh", icon: Users },

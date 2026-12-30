@@ -63,7 +63,7 @@ const CORE_PILLARS = [
 const ECOSYSTEM_ROLES = [
   {
     title: 'Giáo viên',
-    desc: 'Tạo lớp học qua mã code, đăng tải học liệu RAG, giao bài tập, soạn đề AI và theo dõi báo cáo lớp học.',
+    desc: 'Quản lý lớp được phân công, đăng tải học liệu RAG, giao bài tập, soạn đề AI và theo dõi báo cáo lớp học.',
     icon: BookOpen,
   },
   {
@@ -126,6 +126,12 @@ export default function LandingPage() {
               >
                 Tìm hiểu thêm
               </a>
+              <Link
+                to="/tuyen-sinh"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-base text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 transition"
+              >
+                Nộp hồ sơ tuyển sinh <ArrowRight className="w-5 h-5" />
+              </Link>
             </div>
 
             <div className="mt-8 flex items-center gap-6 text-xs font-semibold text-slate-500">

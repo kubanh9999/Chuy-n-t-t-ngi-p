@@ -28,6 +28,9 @@ export default function Header() {
           <a href="/#he-sinh-thai" className="hover:text-sky-600 transition">
             Hệ sinh thái
           </a>
+          <Link to="/tuyen-sinh" className="hover:text-sky-600 transition">
+            Tuyển sinh
+          </Link>
         </nav>
 
         {/* Khu vực nút Đăng nhập phía bên trên */}
@@ -39,10 +42,10 @@ export default function Header() {
             {user ? "Vào hệ thống" : "Đăng nhập"}
           </Link>
           <Link
-            to={user?.role==="STUDENT" ? "/dashboard/student?tab=chat" : "/about"}
+            to={user?.role==="STUDENT" ? "/dashboard/student?tab=chat" : "/tuyen-sinh"}
             className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-sky-600 hover:bg-sky-500 border-b-4 border-blue-800 active:border-b-0 active:translate-y-0.5 transition"
           >
-            {user?.role==="STUDENT" ? "Chat với AI" : "Khám phá ngay"}
+            {user?.role==="STUDENT" ? "Chat với AI" : "Nộp hồ sơ tuyển sinh"}
           </Link>
         </div>
       </div>

@@ -35,9 +35,9 @@ export function SemesterFilter({value,change}:{value:string;change:(v:string)=>v
   const terms = new Map(data.classes.filter(c=>c.semester)
     .sort((a,b)=>(b.start_year??0)-(a.start_year??0)||(a.term??0)-(b.term??0))
     .map(c=>[c.semester,c.semester_label]));
-  return <select aria-label="Lọc theo học kỳ" value={value} onChange={e=>change(e.target.value)}>
+  return <label className="semester-filter-label">Học kỳ<select className="semester-filter" aria-label="Lọc theo học kỳ" value={value} onChange={e=>change(e.target.value)}>
     <option value="">Tất cả học kỳ</option>
     {[...terms].map(([id,label])=><option key={id} value={String(id)}>{label}</option>)}
     {data.classes.some(c=>!c.semester)&&<option value="null">Chưa xếp học kỳ</option>}
-  </select>;
+  </select></label>;
 }

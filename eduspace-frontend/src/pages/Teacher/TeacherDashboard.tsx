@@ -2,7 +2,7 @@ import Attendance from "./Attendance";
 import ExamManager from "./ExamManager";
 import TeachingSchedule from "./TeachingSchedule";
 import { Link, useSearchParams } from "react-router-dom";
-import { SemesterFilter, SemesterFields } from "../../components/Semester";
+import { SemesterFilter } from "../../components/Semester";
 import { SubmissionContent } from "../../components/WrittenWork";
 import { WrittenWork, EssayForm } from "../../components/WrittenWork";
 import { useEffect, useState } from "react";
@@ -10,7 +10,6 @@ import {
   useDesk,
   fields,
   date,
-  levels,
   subjectsFor,
   gradeLabel,
 } from "../../components/desk";
@@ -26,68 +25,13 @@ export default function TeacherDashboard() {
   if (tab === "Tiến độ") return <GradingProgress />;
   const c = data.classes.find(room => room.id === params.get("class"));
   const rooms=data.classes.filter(c=>!semester||String(c.semester)===semester);
-  const editor = (c?: (typeof data.classes)[number]) => (
-    <form key={c?.semester_label || "new"}
-      onSubmit={async (e) => {
-        const form = e.currentTarget;
-        if (
-          await run(c ? "edit-class" : "class", { ...fields(e), room: c?.id })
-        )
-          {
-            if (!c) {
-              form.reset();
-              setParams({}, {replace:true});
-            }
-            setSemester("");
-          }
-      }}
-    >
-      <input
-        name="name"
-        defaultValue={c?.name}
-        placeholder="Tên lớp"
-        required
-      />
-      <select
-        aria-label="Khối lớp"
-        name="grade"
-        defaultValue={c?.grade ?? ""}
-        required
-      >
-        <option value="">Chọn cấp học và khối lớp</option>
-        {levels.map((l) => (
-          <optgroup key={l.name} label={l.name}>
-            {l.grades.map((g) => (
-              <option key={g} value={g}>
-                {l.name} · Khối {g}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-      <input
-        name="subject"
-        defaultValue={c?.subject}
-        placeholder="Môn học"
-        required
-      />
-      <input
-        name="schedule"
-        placeholder="Lịch học · Thứ 2, 8h, phòng 101"
-        maxLength={200}
-        defaultValue={c?.schedule}
-      />
-      <SemesterFields room={c}/>
-      <button>{c ? "Cập nhật" : "Tạo lớp"}</button>
-    </form>
-  );
   if (c) {
     const views = ["Thông tin lớp", "Học liệu", "Bài tập", "Chấm bài", "Kiểm tra & Thi"];
     const view = Number(params.get("view")) || 0;
     return <div className="student-room" key={c.id}>
       <button className="room-back" onClick={()=>setParams({})}>← Danh sách lớp học</button>
       <section>
-        <small>{gradeLabel(c)} · Mã lớp {c.join_code}</small>
+        <small>{gradeLabel(c)}</small>
         <h2>{c.name}</h2>
         <Link className="font-semibold" to={"?tab=messages&room="+c.id+"&peer=group"}>Tin nhắn lớp →</Link>
         <p>{subjectsFor(data,c).join(", ")} · {c.schedule || "Chưa xếp lịch"}</p>
@@ -99,15 +43,15 @@ export default function TeacherDashboard() {
       {view && views[view] ? <TeacherWork key={view} roomId={c.id} tab={views[view]} /> : (
         <section>
           <details>
-            <summary>Chỉnh sửa lớp</summary>
-            {editor(c)}
-            <button
-              onClick={() =>
-                confirm("Xóa lớp trống?") && run("delete-class", { room: c.id })
-              }
-            >
-              Xóa lớp trống
-            </button>
+            <summary>Thêm học sinh bằng email</summary>
+            <form onSubmit={async e=>{
+              const form=e.currentTarget;
+              if(await run("enroll",{...fields(e),room:c.id}))form.reset()
+            }}>
+              <input type="email" name="email" placeholder="Email học sinh cùng trường, đúng khối" required/>
+              <select name="reason" required defaultValue=""><option value="">Lý do bổ sung</option><option value="late">Đăng ký trễ</option><option value="new">Học sinh mới</option></select>
+              <button>Thêm vào lớp</button>
+            </form>
           </details>
           <details className="my-3">
             <summary>Gửi thông báo cho lớp</summary>
@@ -122,27 +66,14 @@ export default function TeacherDashboard() {
           </details>
           <h2>Danh sách học sinh</h2>
           {data["class-enrollments"]
-            .filter((l) => l.class_room === c.id)
+            .filter((l) => l.class_room === c.id && l.status === 'active')
             .map((l) => (
               <div
                 className="flex justify-between items-center py-2"
                 key={l.id}
               >
                 {name(l.student)}
-                {l.status !== "active" ? (
-                  <button onClick={() => run("restore", { id: l.id })}>
-                    Khôi phục
-                  </button>
-                ) : (
-                  <button
-                    onClick={() =>
-                      confirm("Xóa học sinh khỏi lớp?") &&
-                      run("remove", { id: l.id })
-                    }
-                  >
-                    Xóa khỏi lớp
-                  </button>
-                )}
+                <small>{data.users.find(u=>u.id===l.student)?.email}</small>
               </div>
             ))}
         </section>
@@ -151,10 +82,7 @@ export default function TeacherDashboard() {
   }
   return (
     <>
-      <section id="create-class" hidden={params.get("create") !== "1"}>
-        <h2>Tạo lớp mới</h2>
-        {editor()}
-      </section>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <b>Lớp học của tôi ({rooms.length})</b>
         <SemesterFilter value={semester} change={setSemester}/>

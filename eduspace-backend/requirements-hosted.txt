@@ -1,0 +1,4 @@
+-r requirements.txt
+gunicorn>=23,<27
+whitenoise>=6.8,<7
+django-storages[s3]>=1.14,<2

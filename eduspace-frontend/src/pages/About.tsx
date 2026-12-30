@@ -783,7 +783,7 @@ export default function LandingPage() {
                 <ul className="space-y-3 text-sm text-slate-700">
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                    <span>Tạo lớp học, tổ chức học liệu và giao bài tập/kiểm tra</span>
+                    <span>Quản lý lớp được phân công, tổ chức học liệu và giao bài tập/kiểm tra</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />

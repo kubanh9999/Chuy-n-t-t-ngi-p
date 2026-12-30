@@ -1,8 +1,27 @@
 # EduSpace
 
+## Frontend chạy trên máy, API dùng chung
+
+Khi nhóm đã có API online, vào thư mục `eduspace-frontend` và tạo tệp `.env.local` với một dòng `EDUSPACE_API_URL=https://ten-mien-cua-nhom`. Thay tên miền bằng địa chỉ HTTPS thật, bỏ phần `/api/`. Chỉ đặt URL công khai trong frontend. Xóa biến này để trở về backend local.
+
+```sh
+npm ci
+npm run dev
+```
+
+Mở [trang đăng nhập](http://localhost:5173/login). Đăng nhập bằng tài khoản online được nhóm cấp. Không cần cài Python, chạy database hay tạo lại tài khoản mẫu. Xem [hướng dẫn triển khai cho người quản lý](DEPLOY.md).
+
 Ứng dụng React và Django REST Framework. Giao diện gọi /api/ qua Vite. Dùng manage.py để chạy backend. Hai file main.py FastAPI cũ chỉ có đường dẫn kiểm tra trạng thái.
 
 ## Cài demo sau khi clone
+
+Để đăng nhập bằng tài khoản mẫu dù máy đã có database cũ, dừng backend cũ trên cổng 8000 rồi chạy từ thư mục gốc trong PowerShell:
+
+1. Terminal 1 chạy `.\start-demo.cmd` để chuẩn bị và chạy Django với database riêng `demo.sqlite3`. Lần đầu cần Python 3.12, Node.js 24 và npm.
+2. Terminal 2 chạy `npm.cmd --prefix eduspace-frontend run dev` và mở trang đăng nhập ở địa chỉ Vite hiển thị.
+3. Dùng `admin@eduspace.edu.vn` với mật khẩu `EduSpace@2026`. Các tài khoản khác có trong bảng bên dưới.
+
+Luôn dùng `.\start-demo.cmd` nếu muốn tiếp tục làm việc trên database demo riêng. Các hướng dẫn sau sử dụng `local.sqlite3` thay cho database demo riêng.
 
 Trên Windows, cài Python 3.12 và Node.js 24 kèm npm. Mở PowerShell ở thư mục gốc dự án và chạy một lần
 

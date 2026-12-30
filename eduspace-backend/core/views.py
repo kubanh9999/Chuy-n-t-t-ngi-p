@@ -43,6 +43,16 @@ def scope(user, qs):
     model = qs.model
     if role == "ADMIN":
         return qs
+    if role == "TRAINING":
+        if model == User:
+            return qs.filter(school_id=user.school_id, role__name__in=["Teacher", "Student"])
+        if model == Classroom:
+            return qs.filter(teacher__school_id=user.school_id)
+        if model == ClassEnrollment:
+            return qs.filter(class_room__teacher__school_id=user.school_id, student__school_id=user.school_id)
+        if model == Role:
+            return qs.filter(name__in=["Teacher", "Student"])
+        return qs.none()
     teacher = role == "TEACHER"
     children = ParentStudentLink.objects.filter(parent=user).values("student")
     rooms = Classroom.objects.all()

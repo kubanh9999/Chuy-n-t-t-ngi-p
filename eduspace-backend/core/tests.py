@@ -4,7 +4,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from .models import Classroom
+from .models import Classroom, Role, User, School
 from io import StringIO
 
 
@@ -42,6 +42,66 @@ class WorkflowTest(TestCase):
         self.assertEqual(response.status_code, status, response.data)
         return response.data.get("id") if status == 200 else None
 
+    def office(self, op, status=200, **data):
+        teacher = User.objects.get(email="gv.minh@eduspace.edu.vn")
+        officer, _ = User.objects.get_or_create(email="training@example.org", defaults={
+            "role": Role.objects.get(name="Training"), "school": teacher.school})
+        if op == "class":
+            data.setdefault("teacher", str(teacher.pk))
+        client = APIClient()
+        client.force_authenticate(user=officer)
+        response = client.post("/api/action/" + op + "/", data, format="json")
+        self.assertEqual(response.status_code, status, response.data)
+        return response.data.get("id") if status == 200 else None
+
+    def test_office_login_and_school_boundary(self):
+        self.login("admin")
+        other = self.action("school", name="Trường B")
+        roles = {r["name"]: r["id"] for r in self.summary()["roles"]}
+        for role in ("Admissions", "Training"):
+            self.action("user", role=roles[role], school=other, name=role,
+                        email=role.lower()+"@eduspace.edu.vn", password="EduSpace@2026")
+        self.login("admissions")
+        self.assertEqual(self.summary()["users"], [])
+        pk = self.action("application", name="Student B", email="student.b@example.org", grade=10, phone="0900000000")
+        self.action("forward", id=pk)
+        self.login("training")
+        self.assertEqual(self.summary()["classes"], [])
+        self.assertEqual(len(self.summary()["applications"]), 1)
+        room = Classroom.objects.first()
+        self.action("class", 404, teacher=room.teacher_id, grade=10, name="10B", subject="Math")
+        self.action("period", 404, room=room.pk)
+        self.action("admit", id=pk, password="EduSpace@2026")
+        self.login("gv.minh")
+        self.action("enroll", 400, room=room.pk, email="student.b@example.org", reason="new")
+
+    def test_school_permissions(self):
+        self.login("gv.minh")
+        room = Classroom.objects.first()
+        for op in ("class", "edit-class", "delete-class", "period", "cancel-period", "remove", "restore"):
+            self.action(op, 403, room=room.pk)
+        admissions = User.objects.create(email="intake@example.org", role=Role.objects.get(name="Admissions"))
+        client = APIClient()
+        client.force_authenticate(user=admissions)
+        email = "newstudent@example.org"
+        record = client.post("/api/action/application/", dict(name="New", email=email, phone="0901234567", grade=10), format="json").data["id"]
+        self.office("admit", 404, id=record)
+        self.assertEqual(client.post("/api/action/forward/", {"id":record}, format="json").status_code, 200)
+        self.assertEqual(client.post("/api/action/admit/", {"id":record}, format="json").status_code, 403)
+        self.office("admit", id=record, password="Sample-user-8729")
+        self.office("admit", 404, id=record)
+        wrong = self.office("class", name="7A", grade=7, subject="Math")
+        self.action("enroll", 400, room=wrong, email=email, reason="late")
+        self.action("enroll", 400, room=room.pk, email=email)
+        self.action("enroll", room=room.pk, email=email, reason="new")
+        self.action("enroll", 400, room=room.pk, email=email, reason="late")
+        other = School.objects.create(name="Other")
+        admissions.school = other
+        admissions.save()
+        self.assertEqual(client.get("/api/summary/").json()["applications"], [])
+        self.login("hs.an")
+        self.action("join", 403, code=room.join_code)
+
     def summary(self):
         return self.client.get("/api/summary/").json()
 
@@ -55,7 +115,7 @@ class WorkflowTest(TestCase):
 
     def test_quiz(self):
         self.login("gv.minh")
-        room = self.action("class", grade=10, name="Test", subject="Tin")
+        room = self.office("class", grade=10, name="Test", subject="Tin")
         quiz = self.action(
             "quiz",
             room=room,
@@ -65,7 +125,7 @@ class WorkflowTest(TestCase):
         )
         self.login("hs.an")
         self.assertNotIn(str(quiz), str(self.summary()))
-        self.action("join", code=Classroom.objects.get(pk=room).join_code)
+        self.office("enroll", room=room, email="hs.an@eduspace.edu.vn")
         q = next(q for q in self.summary()["questions"] if q["assignment"] == str(quiz))
         self.assertNotIn("correct_answer", q)
         answers = {q["id"]: "B"}
@@ -139,7 +199,7 @@ class WorkflowTest(TestCase):
         self.assertEqual(self.summary()["classes"], [])
         self.action(
             "edit-class",
-            404,
+            403,
             room=Classroom.objects.first().pk,
             name="Other",
             subject="Math",
@@ -203,31 +263,30 @@ class WorkflowTest(TestCase):
 
     def test_class_lifecycle(self):
         self.login("gv.minh")
-        self.action("delete-class", 400, room=Classroom.objects.first().pk)
-        pk = self.action("class", grade=10, name="Test", subject="Math", schedule="Monday")
+        self.office("delete-class", 400, room=Classroom.objects.first().pk)
+        pk = self.office("class", grade=10, name="Test", subject="Math", schedule="Monday")
         self.assertEqual(Classroom.objects.get(pk=pk).schedule, "Monday")
-        self.action("delete-class", room=pk)
+        self.office("delete-class", room=pk)
         self.assertFalse(Classroom.objects.filter(pk=pk).exists())
 
     def test_school_levels(self):
         self.login("gv.minh")
         for grade in [0, 13, None, "abc"]:
-            self.action("class", 400, name="Test", subject="Toán", grade=grade)
+            self.office("class", 400, name="Test", subject="Toán", grade=grade)
         for grade, level in [(1,"Tiểu học"), (5,"Tiểu học"), (6,"THCS"), (9,"THCS"), (10,"THPT"), (12,"THPT")]:
-            pk = self.action("class", grade=grade, name="Test", subject="Toán")
+            pk = self.office("class", grade=grade, name="Test", subject="Toán")
             row = next(c for c in self.summary()["classes"] if c["id"] == str(pk))
             self.assertEqual((row["grade"],row["school_level"]),(grade,level))
-        self.action("edit-class",room=pk,grade="7",name="7A",subject="Toán")
+        self.office("edit-class",room=pk,grade="7",name="7A",subject="Toán")
         self.assertEqual(Classroom.objects.get(pk=pk).school_level,"THCS")
 
     @patch("core.learning.enabled", return_value=True)
     @patch("core.learning.complete", return_value="Chào An!")
     def test_conversation(self, complete, _):
         self.login("gv.minh")
-        room = self.action("class", grade=5, name="Test", subject="Toán")
-        code = Classroom.objects.get(pk=room).join_code
+        room = self.office("class", grade=10, name="Test", subject="Toán")
         self.login("hs.an")
-        self.action("join",code=code)
+        self.office("enroll", room=room, email="hs.an@eduspace.edu.vn")
         self.action("ask",room=room,message="Mình là An.")
         self.action("ask",room=room,message="Mình tên gì?")
         self.assertEqual(complete.call_args.kwargs["history"],[
@@ -235,7 +294,7 @@ class WorkflowTest(TestCase):
             {"role":"assistant","content":"Chào An!"}
         ])
         self.login("hs.binh")
-        self.action("join",code=code)
+        self.office("enroll", room=room, email="hs.binh@eduspace.edu.vn")
         self.action("ask",room=room,message="Xin chào")
         self.assertEqual(complete.call_args.kwargs["history"],[])
 
@@ -350,7 +409,7 @@ class WorkflowTest(TestCase):
         self.assertEqual(unread(), 1)
         self.assertEqual(send(direct, read=items[0]["id"]).status_code, 200)
         self.assertEqual(unread(), 0)
-        self.action("remove", id=first.pk)
+        self.office("remove", id=first.pk)
         self.assertEqual(self.client.get(direct).status_code, 404)
         self.login("hs.an")
         self.assertEqual(self.client.get(group).status_code, 404)
@@ -361,7 +420,7 @@ class WorkflowTest(TestCase):
     def test_attendance(self):
         self.login("gv.minh")
         room = Classroom.objects.filter(enrollments__status="active").first()
-        self.action("period", room=room.pk, day="2026-12-21", period=1,
+        self.office("period", room=room.pk, day="2026-12-21", period=1,
                     subject="Toán", start_time="07:00", end_time="07:45")
         lesson = room.periods.get()
         marks = {str(e.student_id): "present" for e in room.enrollments.filter(status="active")}
@@ -374,7 +433,7 @@ class WorkflowTest(TestCase):
         self.action("attendance", 400, id=lesson.pk, marks=marks, notes={"other": "abc"})
         self.action("attendance", id=lesson.pk, marks=marks, notes=notes)
         self.action("attendance", id=lesson.pk, marks=marks)
-        self.action("cancel-period", 400, id=lesson.pk, room=room.pk)
+        self.office("cancel-period", 400, id=lesson.pk, room=room.pk)
         def saved(key="attendance"):
             return next(c for c in self.summary()["classes"] if c["id"] == str(room.pk))["periods"][0][key]
         self.assertEqual(saved(), marks)
@@ -389,38 +448,38 @@ class WorkflowTest(TestCase):
 
     def test_teaching_period(self):
         self.login("gv.minh")
-        room = self.action("class", name="6A", subject="Toán", grade=6)
-        other = self.action("class", name="6B", subject="Toán", grade=6)
+        room = self.office("class", name="6A", subject="Toán", grade=6)
+        other = self.office("class", name="6B", subject="Toán", grade=6)
         args = dict(day="2027-01-12", period=2, subject="Toán", start_time="08:00", end_time="08:45")
-        self.action("period", 400, room=room, **dict(args, end_time="07:30"))
-        self.action("period", room=room, **args)
-        self.action("period", 400, room=other, **dict(args, period=3, start_time="08:30"))
-        self.action("period", 400, room=other, **args)
+        self.office("period", 400, room=room, **dict(args, end_time="07:30"))
+        self.office("period", room=room, **args)
+        self.office("period", 400, room=other, **dict(args, period=3, start_time="08:30"))
+        self.office("period", 400, room=other, **args)
         def periods():
             return next(c["periods"] for c in self.summary()["classes"] if c["id"] == str(room))
         pk = periods()[0]["id"]
         self.assertEqual(periods()[0]["start_time"], "08:00")
-        self.action("period", room=room, id=pk, **dict(args, period=3))
+        self.office("period", room=room, id=pk, **dict(args, period=3))
         self.assertEqual(periods()[0]["period"], 3)
-        self.action("cancel-period", 404, room=other, id=pk)
-        self.action("cancel-period", room=room, id=pk)
+        self.office("cancel-period", 404, room=other, id=pk)
+        self.office("cancel-period", room=room, id=pk)
         self.assertEqual(periods(), [])
 
     def test_semester(self):
         from .models import Semester
         self.login("gv.minh")
         args = dict(name="6A", subject="Toán", grade=6, start_year="2026")
-        self.action("class", 400, term=5, **args)
-        pk = self.action("class", term="1", **args)
-        self.action("class", term="1", **args)
+        self.office("class", 400, term=5, **args)
+        pk = self.office("class", term="1", **args)
+        self.office("class", term="1", **args)
         self.assertEqual(Semester.objects.count(), 1)
-        self.action("edit-class", room=pk, term="2", **args)
+        self.office("edit-class", room=pk, term="2", **args)
         row = next(c for c in self.summary()["classes"] if c["id"] == str(pk))
         self.assertEqual(row["semester_label"], "Học kỳ II · 2026–2027")
         self.assertEqual(row["term"], 2)
         self.assertEqual(row["start_year"], 2026)
         self.assertEqual(Semester.objects.count(), 2)
-        self.action("edit-class", room=pk, term="4", **args)
+        self.office("edit-class", room=pk, term="4", **args)
         row = next(c for c in self.summary()["classes"] if c["id"] == str(pk))
         self.assertEqual(row["semester_label"], "Kỳ ngoại khóa · 2026–2027")
 
@@ -491,8 +550,8 @@ class WorkflowTest(TestCase):
         room = Classroom.objects.first()
         self.login("gv.minh")
         update = dict(room=room.pk, grade=10, subject=room.subject, name=room.name, schedule="Thứ hai")
-        self.action("edit-class", **update)
-        self.action("edit-class", **update)
+        self.office("edit-class", **update)
+        self.office("edit-class", **update)
         self.action("announce", room=room.pk, message="Nhớ mang vở")
         task = self.action("essay",room=room.pk,title="Ôn tập",prompt="Tự luận",due="2099-01-01T00:00:00Z")
         self.login("hs.an")

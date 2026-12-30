@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type RoleName = "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
+export type RoleName = "TRAINING" | "ADMISSIONS" | "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
 export interface User {
   id: string;
   full_name: string;

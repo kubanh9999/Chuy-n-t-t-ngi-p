@@ -1,0 +1,7 @@
+import fs from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+const { Workbook, SpreadsheetFile } = await import(pathToFileURL("C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1221-1159-0_26.1221.1159.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs"));
+const outputDir = "outputs/teacher-accounts";
+await fs.mkdir(outputDir, { recursive: true });
+const rows = [["STT","Họ và tên","Email","Mật khẩu mẫu"],[1,"Thầy Trần Minh","gv.minh@edu.space.vn","EduSpace@2026"],[2,"Cô Nguyễn Thu Hà","gv.ha@edu.space.vn","EduSpace@2026"],[3,"Thầy Lê Quốc Bảo","gv.bao@edu.space.vn","EduSpace@2026"],[4,"Cô Phạm Ngọc Lan","gv.lan@edu.space.vn","EduSpace@2026"],[5,"Thầy Nguyễn Minh Quân","gv.quan@edu.space.vn","EduSpace@2026"],[6,"Cô Trần Khánh Ly","gv.ly@edu.space.vn","EduSpace@2026"]];
+const workbook = Workbook.create({defaultFont:"Aptos"}); const sheet=workbook.worksheets.add("Tài khoản giáo viên"); sheet.getRange("A1:D7").values=rows; sheet.getRange("A1:D1").format={fill:"#173B63",font:{bold:true,color:"#FFFFFF",size:11}}; sheet.getRange("A1:D7").format.wrapText=true; sheet.getRange("A1:A7").format.columnWidth=8; sheet.getRange("B1:B7").format.columnWidth=25; sheet.getRange("C1:C7").format.columnWidth=31; sheet.getRange("D1:D7").format.columnWidth=20; sheet.freezePanes.freezeRows(1); sheet.tables.add("A1:D7",true,"TeacherAccounts"); const file=await SpreadsheetFile.exportXlsx(workbook); await file.save(`${outputDir}/teacher-accounts.xlsx`); console.log(`${outputDir}/teacher-accounts.xlsx`);
