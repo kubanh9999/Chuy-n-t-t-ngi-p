@@ -39,6 +39,7 @@ const size = 10;
 
 export default function AdminDashboard() {
   const { tab, data, run } = useDesk();
+  if (tab === "Tài khoản") return <Directory family={false}/>;
   if (tab === "Trường học") return <section>
     <h2>Danh sách trường</h2>
     <form onSubmit={async e=>{const form=e.currentTarget;if(await run("school",fields(e)))form.reset()}}>
@@ -53,6 +54,11 @@ export default function AdminDashboard() {
   ) : (
     <Directory key={tab} family={tab === "Gia đình"} />
   );
+}
+
+function BulkAccounts(){
+ const {run}=useDesk(); const [message,setMessage]=useState('');
+ return <section className="bulk-admin-accounts"><h2>Thêm tài khoản hàng loạt</h2><form onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;const file=(f.elements.namedItem('file') as HTMLInputElement).files?.[0];if(!file)return;const body=new FormData();body.append('file',file);body.append('role_name',(f.elements.namedItem('role_name') as HTMLSelectElement).value);body.append('password',(f.elements.namedItem('password') as HTMLInputElement).value||'EduSpace@2026');if(await run('user-bulk',body)){setMessage('Đã nhập danh sách tài khoản.');f.reset()}}}><label>Vai trò<select name="role_name" defaultValue="Teacher"><option value="Teacher">Giáo viên</option><option value="Student">Học sinh</option><option value="Parent">Phụ huynh</option><option value="Training">Phòng đào tạo</option><option value="Admissions">Tuyển sinh</option></select></label><label>Mật khẩu chung<input name="password" type="password" minLength={8} placeholder="Mặc định EduSpace@2026"/></label><label className="bulk-file-label">Chọn file danh sách<input name="file" type="file" accept=".xlsx,.pdf,.csv,.txt,application/pdf" required/></label><button type="submit">Thêm tài khoản</button></form><small>Mỗi dòng hoặc ô trong file cần có email. Tên sẽ lấy từ phần trước @ nếu file không có cột họ tên.</small>{message&&<p className="notice-success">{message}</p>}</section>;
 }
 
 function Directory({ family }: { family: boolean }) {
@@ -160,12 +166,13 @@ function Directory({ family }: { family: boolean }) {
       <div className="audit directory">
         <div className="directory-heading">
           <h2>{title}</h2>
-          <button className="view-event" onClick={() => setEditor("new")}>
+          <button className="view-event" onClick={() => setEditor(editor === "new" ? null : "new")}>
             <Plus size={15} />
             {add}
           </button>
         </div>
         {editor && (
+          !family ? <div className="account-create-options"><button type="button" className="modal-close" aria-label="Đóng" onClick={() => setEditor(null)}>×</button><div className="account-option"><h3>Tạo tài khoản thủ công</h3>
           <form
             key={editing?.id || "new"}
             className="directory-editor"
@@ -265,6 +272,15 @@ function Directory({ family }: { family: boolean }) {
                 {editing ? "Lưu thay đổi" : add}
               </button>
             </div>
+          </form></div><div className="account-option"><BulkAccounts/></div></div> : <form
+            key={editing?.id || "new"}
+            className="directory-editor"
+            onSubmit={async (e) => {
+              const values = fields(e);
+              if (await run(family ? "link" : "edit-user", {...values,id:editing?.id})) setEditor(null);
+            }}
+          >
+            <input name="name" defaultValue={editing?.full_name} required placeholder="Họ và tên"/><input name="email" type="email" defaultValue={editing?.email} required placeholder="Email"/><button>Lưu thay đổi</button>
           </form>
         )}
         <div className="audit-tools">

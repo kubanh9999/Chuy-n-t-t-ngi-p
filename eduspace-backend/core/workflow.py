@@ -276,6 +276,8 @@ def action(request, operation):
     try:
         with (nullcontext() if operation == "ask" else transaction.atomic()):
             obj = execute(request, operation)
+            if isinstance(obj, dict):
+                return Response(obj)
             if operation in ("essay", "quiz", "generate"):
                 due = timezone.localtime(obj.due_date).strftime("%H:%M ngày %d/%m/%Y")
                 notify_students(obj.class_room, "assignment", f"{obj.subject} · {obj.title}. Hạn nộp {due}.", obj.pk)
@@ -332,6 +334,36 @@ def execute(request, op):
         alert.save()
         return alert
     if role == "ADMIN":
+        if op == "user-bulk":
+            upload = data.get("file")
+            role_name = str(data.get("role_name", "Teacher"))
+            password = str(data.get("password", "EduSpace@2026"))
+            if not upload:
+                raise ValidationError("Chưa chọn tệp danh sách.")
+            if role_name not in {"Teacher", "Student", "Parent", "Training", "Admissions"}:
+                raise ValidationError("Vai trò nhập hàng loạt không hợp lệ.")
+            payload = upload.read()
+            if str(getattr(upload, "name", "")).lower().endswith(".xlsx"):
+                try:
+                    with ZipFile(BytesIO(payload)) as book:
+                        raw = " ".join(z.decode("utf-8", errors="ignore") for n in book.namelist() if n.endswith(".xml") for z in [book.read(n)])
+                except BadZipFile:
+                    raw = payload.decode("utf-8-sig", errors="ignore")
+            else:
+                raw = payload.decode("utf-8-sig", errors="ignore")
+            emails = re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", raw)
+            created = 0; skipped = 0
+            role_obj = m.Role.objects.get(name=role_name)
+            for email in dict.fromkeys(e.lower() for e in emails):
+                if m.User.objects.filter(email__iexact=email).exists():
+                    skipped += 1
+                    continue
+                local = email.split("@", 1)[0].replace(".", " ").replace("_", " ")
+                full_name = " ".join(x.capitalize() for x in local.split()) or email
+                m.User.objects.create(school=user.school, role=role_obj, full_name=full_name, email=email,
+                    password_hash=make_password(password), is_active=True, education_code=education_code(role_name))
+                created += 1
+            return {"created": created, "skipped": skipped, "total": len(emails)}
         if op == "school":
             return m.School.objects.create(name=field(data, "name"))
         if op in ("user", "edit-user"):

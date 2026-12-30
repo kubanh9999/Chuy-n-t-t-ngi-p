@@ -85,6 +85,7 @@
 .roster-table .roster-delete { padding: 4px 8px; font-size: 12px; background: #b4233c; }
 .student-code { color:#111827 !important; font-size:13px; white-space:nowrap; }
 .status-active, .status-inactive { display:inline-block; padding:4px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+.desk #create-class{position:fixed;z-index:1000;top:calc(50% + 10px);left:calc(260px + (100vw - 260px)/2);transform:translate(-50%,-50%);width:min(820px,calc(100vw - 320px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #d6e5f1;border-radius:18px;box-shadow:0 24px 70px #102e5260;padding:28px}.desk #create-class::before{content:"";position:fixed;inset:0;z-index:-1;background:#E8E8E8}.desk #create-class .modal-close{position:absolute;right:16px;top:14px}.desk #create-class form{display:grid;gap:14px}
 .status-active { color:#087443; background:#e3f7ee; }
 .status-inactive { color:#a32d43; background:#fff0f1; }
 .teacher-table { table-layout: fixed; }
@@ -353,3 +354,12 @@
 .desk section [role="group"] button[aria-pressed=false] { background: #eef3fa; color: #23486d; }
 .desk section [role="group"] button[aria-pressed=false]:hover { background: #dceaff; }
 .desk section > div > button[aria-pressed=false] { background: #eef3fa; color: #23486d; }
+.desk #create-class .modal-close{width:34px;height:34px;padding:0;border-radius:50%;background:#eef4f9;color:#173b63;font-size:24px;line-height:1}
+.desk #create-class{scrollbar-width:none;-ms-overflow-style:none}.desk #create-class::-webkit-scrollbar{display:none;width:0;height:0}.desk #create-class form label{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:14px}.desk #create-class form label select,.desk #create-class form label input{width:100%;box-sizing:border-box}.desk #create-class form>input,.desk #create-class form>select{width:100%;box-sizing:border-box}.desk #create-class fieldset{margin-top:8px;border-radius:14px;padding:18px}.desk #create-class fieldset label{grid-template-columns:1fr 1fr}
+.desk #create-class{background:#d5e0ec}.desk #create-class form{background:transparent}
+.desk #create-class fieldset{padding:26px 22px 18px;margin-top:14px}.desk #create-class fieldset legend{padding:0 10px;margin-left:6px;line-height:1.4}
+.desk #create-class fieldset legend{float:none;display:block;width:100%;box-sizing:border-box;background:transparent;margin:0 0 10px;padding:0;font-weight:700}.desk #create-class fieldset{border:0}
+.desk #create-class fieldset legend{display:none}
+.desk #create-class fieldset{border:1px solid #c4d3e1!important;border-radius:16px!important;padding:20px 24px!important;background:#E8E8E8!important}
+.desk #create-class,.desk #create-class fieldset{background:#cbd8e5}
+.desk #create-class{background:#E8E8E8 !important}.desk #create-class fieldset{background:#E8E8E8 !important}.desk #create-class form{background:transparent !important}

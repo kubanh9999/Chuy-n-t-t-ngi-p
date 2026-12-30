@@ -214,7 +214,7 @@ function Classes(){
   );
 
   return <>
-    {params.get("create")==="1" && <section id="create-class"><h2>Tạo lớp mới</h2>{editor()}</section>}
+    {params.get("create")==="1" && <section id="create-class"><button type="button" className="modal-close" onClick={()=>setParams({}, {replace:true})}>×</button><h2>Tạo lớp mới</h2>{editor()}</section>}
     <div className="class-filters flex flex-wrap items-end gap-3">
       <SemesterFilter value={semester} change={setSemester}/>
       <label>Khối
